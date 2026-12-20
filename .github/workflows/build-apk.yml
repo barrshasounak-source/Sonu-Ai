@@ -1,0 +1,35 @@
+name: Build Sonu AI APK
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Prepare app folder and Build APK
+        run: |
+          if [ -f "app.zip" ]; then
+            mkdir -p _tmp_app
+            unzip -o app.zip -d _tmp_app
+            if [ -d "_tmp_app/app" ]; then
+              cp -r _tmp_app/app ./app
+            else
+              cp -r _tmp_app ./app
+            fi
+          fi
+          gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SonuAI-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
