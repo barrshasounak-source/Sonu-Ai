@@ -62,7 +62,9 @@ jobs:
           [ -f "sonu_ai.html" ] && cp -f sonu_ai.html app/src/main/assets/sonu_ai.html
           [ -f "MainActivity.kt" ] && cp -f MainActivity.kt app/src/main/java/com/sonuai/offline/MainActivity.kt
           [ -f "GeminiLiveVoiceEngine.kt" ] && cp -f GeminiLiveVoiceEngine.kt app/src/main/java/com/sonuai/offline/GeminiLiveVoiceEngine.kt
-          [ -f "AndroidManifest.xml" ] && cp -f AndroidManifest.xml app/src/main/AndroidManifest.xml          
+          [ -f "AndroidManifest.xml" ] && cp -f AndroidManifest.xml app/src/main/AndroidManifest.xml    
+          grep -q 'okhttp' app/build.gradle.kts || sed -i '/dependencies {/a\    implementation("com.squareup.okhttp3:okhttp:4.12.0")' app/build.gradle.kts
+          
           gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
