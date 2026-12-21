@@ -59,7 +59,10 @@ jobs:
               mf.write_text(txt, encoding="utf-8")
           PY
           fi
-
+          [ -f "sonu_ai.html" ] && cp -f sonu_ai.html app/src/main/assets/sonu_ai.html
+          [ -f "MainActivity.kt" ] && cp -f MainActivity.kt app/src/main/java/com/sonuai/offline/MainActivity.kt
+          [ -f "GeminiLiveVoiceEngine.kt" ] && cp -f GeminiLiveVoiceEngine.kt app/src/main/java/com/sonuai/offline/GeminiLiveVoiceEngine.kt
+          [ -f "AndroidManifest.xml" ] && cp -f AndroidManifest.xml app/src/main/AndroidManifest.xml          
           gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
