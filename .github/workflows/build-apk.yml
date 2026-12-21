@@ -16,7 +16,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Prepare app folder and Build APK
+      - name: Prepare app, apply custom logo.png and Build APK
         run: |
           if [ -f "app.zip" ]; then
             mkdir -p _tmp_app
@@ -27,6 +27,39 @@ jobs:
               cp -r _tmp_app ./app
             fi
           fi
+
+          if [ -f "logo.png" ]; then
+            pip install -q pillow
+            python3 - << 'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          img = Image.open("logo.png").convert("RGBA")
+          side = min(img.size)
+          left = (img.width - side) // 2
+          top = (img.height - side) // 2
+          img = img.crop((left, top, left + side, top + side))
+
+          densities = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96, "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}
+          for folder, sz in densities.items():
+              d = Path("app/src/main/res") / folder
+              d.mkdir(parents=True, exist_ok=True)
+              sq = img.resize((sz, sz), Image.LANCZOS)
+              sq.save(d / "ic_launcher.png", "PNG")
+              mask = Image.new("L", (sz, sz), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, sz - 1, sz - 1), fill=255)
+              rnd = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              rnd.paste(sq, (0, 0), mask)
+              rnd.save(d / "ic_launcher_round.png", "PNG")
+
+          mf = Path("app/src/main/AndroidManifest.xml")
+          txt = mf.read_text(encoding="utf-8")
+          if 'android:icon=' not in txt:
+              txt = txt.replace('android:label="Sonu AI"', 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"\n        android:label="Sonu AI"', 1)
+              mf.write_text(txt, encoding="utf-8")
+          PY
+          fi
+
           gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
