@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SONU AI — Offline Assistant</title>
+<style>
+  :root {
+    --bg: #05070d;
+    --navy: #0c1222;
+    --panel: #10192e;
+    --panel-2: #14203b;
+    --cyan: #00f5ff;
+    --blue: #2e7bff;
+    --purple: #9b5cff;
+    --text: #eaf6ff;
+    --muted: #8ea4c8;
+    --danger: #ff4d6d;
+    --border-cyan: rgba(0, 245, 255, 0.32);
+    --border-purple: rgba(155, 92, 255, 0.35);
+    --shadow-cyan: 0 0 18px rgba(0, 245, 255, 0.16);
+    --shadow-purple: 0 0 16px rgba(155, 92, 255, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; overflow: hidden; }
+  .app {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(0, 245, 255, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 85%, rgba(155, 92, 255, 0.10), transparent 40%),
+      var(--bg);
+  }
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    background: rgba(12, 18, 34, 0.96);
+    border-right: 1px solid var(--border-cyan);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: transform 0.25s ease;
+    z-index: 30;
+  }
+  .brand {
+    padding: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .orb {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: conic-gradient(from 120deg, var(--cyan), var(--blue), var(--purple), var(--cyan));
+    box-shadow: 0 0 14px rgba(0,245,255,0.55);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0,245,255,0.45);
+  }
+  .badge-offline {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border-cyan);
+    color: var(--cyan);
+    background: rgba(0, 245, 255, 0.08);
+  }
+  .side-actions {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn {
+    border: 1px solid var(--border-cyan);
+    background: rgba(0, 245, 255, 0.09);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:hover { background: rgba(0, 245, 255, 0.18); box-shadow: var(--shadow-cyan); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    color: #030712;
+    border: none;
+    font-weight: 700;
+  }
+  .btn-primary:hover { filter: brightness(1.08); box-shadow: 0 0 18px rgba(0,245,255,0.35); }
+  .btn-purple {
+    border-color: var(--border-purple);
+    background: rgba(155, 92, 255, 0.11);
+  }
+  .btn-purple:hover { background: rgba(155, 92, 255, 0.22); box-shadow: var(--shadow-purple); }
+  .btn-danger {
+    border-color: rgba(255, 77, 109, 0.45);
+    color: #ff9eb0;
+    background: rgba(255, 77, 109, 0.08);
+  }
+  .btn-danger:hover { background: rgba(255, 77, 109, 0.2); }
+  .search-box {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(142, 164, 200, 0.25);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,245,255,0.12); }
+  .history-label {
+    padding: 4px 14px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chat-item {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.02);
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .chat-item:hover { background: var(--panel); border-color: rgba(0,245,255,0.22); }
+  .chat-item.active { background: var(--panel-2); border-color: var(--cyan); box-shadow: inset 0 0 12px rgba(0,245,255,0.09); }
+  .chat-meta { min-width: 0; flex: 1; }
+  .chat-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-time { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .chat-tools { display: flex; gap: 3px; opacity: 0.78; }
+  .icon-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .icon-btn:hover { color: var(--cyan); background: rgba(0,245,255,0.1); }
+  .icon-btn.del:hover { color: var(--danger); background: rgba(255,77,109,0.12); }
+  .side-footer {
+    padding: 10px 12px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    gap: 6px;
+  }
+  .side-footer .btn { flex: 1; font-size: 12px; padding: 7px 8px; }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+  }
+  .topbar {
+    height: 58px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(0,245,255,0.2);
+    background: rgba(12, 18, 34, 0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .menu-btn {
+    display: none;
+    border: 1px solid var(--border-cyan);
+    background: transparent;
+    color: var(--cyan);
+    border-radius: 8px;
+    padding: 5px 9px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .session-heading { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status-line { font-size: 11px; color: var(--muted); }
+  .topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .mode-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-cyan);
+    color: var(--cyan);
+    background: rgba(0, 245, 255, 0.10);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .mode-pill:hover { background: rgba(0, 245, 255, 0.2); box-shadow: var(--shadow-cyan); }
+  .mode-pill.online { border-color: #22c55e; color: #86efac; background: rgba(34, 197, 94, 0.14); }
+  .hybrid-box {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(0, 245, 255, 0.05);
+    border: 1px solid var(--border-cyan);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hybrid-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .select-box {
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(142, 164, 200, 0.28);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+  }
+  .stat-pill {
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-purple);
+    color: #d9c2ff;
+    background: rgba(155, 92, 255, 0.1);
+  }
+
+  /* Messages */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .welcome-banner {
+    max-width: 680px;
+    margin: 6px auto 10px;
+    padding: 18px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(16, 25, 46, 0.92), rgba(12, 18, 34, 0.95));
+    border: 1px solid var(--border-cyan);
+    box-shadow: var(--shadow-cyan);
+  }
+  .welcome-banner h2 { font-size: 17px; color: var(--cyan); margin-bottom: 6px; }
+  .welcome-banner p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+  }
+  .chip {
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(46, 123, 255, 0.55);
+    background: rgba(46, 123, 255, 0.12);
+    color: #cfe4ff;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .chip:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,245,255,0.12); }
+
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    animation: fadeUp 0.22s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg-row.user { align-items: flex-end; }
+  .msg-row.ai { align-items: flex-start; }
+  .bubble {
+    max-width: 86%;
+    padding: 12px 15px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .msg-row.user .bubble {
+    background: linear-gradient(135deg, rgba(46,123,255,0.34), rgba(0,245,255,0.18));
+    border: 1px solid rgba(46,123,255,0.75);
+    border-bottom-right-radius: 4px;
+  }
+  .msg-row.ai .bubble {
+    background: var(--panel);
+    border: 1px solid var(--border-purple);
+    box-shadow: var(--shadow-purple);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-meta {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .conf-tag {
+    color: var(--cyan);
+    border: 1px solid rgba(0,245,255,0.28);
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(0,245,255,0.06);
+  }
+  .related-wrap {
+    margin-top: 7px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 86%;
+  }
+  .typing-dots {
+    display: inline-flex;
+    gap: 5px;
+    padding: 4px 2px;
+  }
+  .typing-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--cyan);
+    animation: pulse 1.1s infinite ease-in-out;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.18s; background: var(--blue); }
+  .typing-dots span:nth-child(3) { animation-delay: 0.36s; background: var(--purple); }
+  @keyframes pulse {
+    0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+    40% { opacity: 1; transform: scale(1.1); }
+  }
+
+  /* Input bar (TEXT ONLY — no voice/mic) */
+  .composer-wrap {
+    padding: 12px 16px 14px;
+    border-top: 1px solid rgba(0,245,255,0.18);
+    background: rgba(12, 18, 34, 0.92);
+  }
+  .composer {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--bg);
+    border: 1px solid var(--border-cyan);
+    border-radius: 14px;
+    padding: 7px 9px 7px 14px;
+    box-shadow: var(--shadow-cyan);
+  }
+  .composer input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    min-width: 0;
+  }
+  .composer input::placeholder { color: #677ea3; }
+  .voice-btn {
+    border: 1px solid var(--border-cyan);
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(0, 245, 255, 0.14), rgba(155, 92, 255, 0.22));
+    color: var(--cyan);
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 12px rgba(0, 245, 255, 0.16);
+  }
+  .voice-btn:hover { background: linear-gradient(135deg, rgba(0, 245, 255, 0.26), rgba(155, 92, 255, 0.34)); box-shadow: 0 0 18px rgba(0, 245, 255, 0.35); }
+  .wave-stage {
+    width: 100%;
+    max-width: 320px;
+    height: 124px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 50% 50%, rgba(0, 245, 255, 0.08), rgba(5, 7, 13, 0.92));
+    border: 1px solid rgba(0, 245, 255, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin: 8px auto 4px;
+    box-shadow: inset 0 0 24px rgba(155, 92, 255, 0.12);
+  }
+  #liveWaveCanvas { width: 100%; height: 100%; display: block; }
+  .live-state-pill {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0, 245, 255, 0.45);
+    min-height: 20px;
+  }
+  .voice-btn:hover { background: rgba(155, 92, 255, 0.30); box-shadow: var(--shadow-purple); }
+  .live-orb {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    margin: 14px auto;
+    background: radial-gradient(circle at 35% 35%, var(--cyan), var(--blue) 52%, var(--purple) 90%);
+    box-shadow: 0 0 36px rgba(0, 245, 255, 0.55), 0 0 60px rgba(155, 92, 255, 0.35);
+    animation: orbPulse 2.2s infinite ease-in-out;
+  }
+  .live-orb.speaking { animation: orbSpeak 0.65s infinite ease-in-out; box-shadow: 0 0 48px rgba(0,245,255,0.85), 0 0 75px rgba(155,92,255,0.65); }
+  @keyframes orbPulse { 0%, 100% { transform: scale(0.95); opacity: 0.9; } 50% { transform: scale(1.06); opacity: 1; } }
+  @keyframes orbSpeak { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.13); } }
+  .mem-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--panel);
+    border: 1px solid rgba(0, 245, 255, 0.22);
+    font-size: 12px;
+  }
+  .send-btn {
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--cyan), var(--blue));
+    color: #030712;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .send-btn:hover { filter: brightness(1.08); }
+  .send-btn:active { transform: scale(0.96); }
+  .composer-note {
+    max-width: 780px;
+    margin: 5px auto 0;
+    font-size: 10px;
+    color: #6b81a6;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 5, 12, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 680px;
+    max-height: 86vh;
+    background: var(--navy);
+    border: 1px solid var(--border-cyan);
+    border-radius: 16px;
+    box-shadow: 0 0 32px rgba(0,245,255,0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal.small { max-width: 400px; }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 16px; color: var(--cyan); }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .modal-foot {
+    padding: 12px 18px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 8px;
+  }
+  .cat-card {
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid rgba(155,92,255,0.28);
+  }
+  .cat-card .name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .cat-card .counts { font-size: 11px; color: var(--cyan); margin-top: 3px; }
+  .kb-item {
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .kb-item .q { font-weight: 600; color: #d8f2ff; margin-bottom: 4px; }
+  .kb-item .a { font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+  .kb-item .tag { font-size: 10px; color: #c7a6ff; margin-top: 5px; }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel-2);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-cyan);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 90;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 780px) {
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      transform: translateX(-100%);
+    }
+    .sidebar.open { transform: translateX(0); box-shadow: 12px 0 40px rgba(0,0,0,0.65); }
+    .menu-btn { display: inline-flex; }
+    .stat-pill { display: none; }
+    .bubble { max-width: 94%; }
+  }
+
+  /* === Sonu AI Live Futuristic & Background Mini-Bar === */
+  .live-head-left { display:flex; align-items:center; gap:8px; }
+  .live-conn-dot { width:8px; height:8px; border-radius:50%; background:#00f5ff; box-shadow:0 0 8px #00f5ff; transition:all 0.25s; }
+  .live-conn-dot.warn { background:#f5b700; box-shadow:0 0 8px #f5b700; }
+  .live-conn-dot.err { background:#ff4d7d; box-shadow:0 0 8px #ff4d7d; }
+  .live-conn-text { font-size:11px; color:#8ea4c8; font-weight:500; }
+  .live-controls-bar { display:flex; gap:8px; width:100%; justify-content:center; flex-wrap:wrap; margin-top:2px; }
+  .live-select {
+    background:rgba(12,19,38,0.9); color:#cfe4ff; border:1px solid rgba(0,245,255,0.22);
+    border-radius:10px; padding:5px 9px; font-size:11.5px; outline:none; cursor:pointer;
+  }
+  .live-mini-bar {
+    display:none; align-items:center; justify-content:space-between; gap:8px;
+    padding:7px 12px; margin:0 10px 6px 10px;
+    background:linear-gradient(90deg, rgba(0,245,255,0.14), rgba(157,78,221,0.16));
+    border:1px solid rgba(0,245,255,0.34); border-radius:12px;
+    font-size:12px; color:#e6f4ff; cursor:pointer;
+  }
+  .live-mini-bar.active { display:flex; }
+  .live-mini-left { display:flex; align-items:center; gap:8px; min-width:0; }
+  .live-mini-pulse {
+    width:9px; height:9px; border-radius:50%; background:#00f5ff;
+    box-shadow:0 0 10px #00f5ff; animation:livePulseDot 1.3s infinite ease-in-out;
+  }
+  @keyframes livePulseDot { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.45; transform:scale(0.8); } }
+  .live-mini-actions { display:flex; gap:6px; flex-shrink:0; }
+  .live-mini-btn {
+    border:1px solid rgba(0,245,255,0.3); background:rgba(9,15,30,0.85); color:#cfe8ff;
+    border-radius:8px; padding:4px 9px; font-size:11px; cursor:pointer;
+  }
+  .live-mini-btn.end { border-color:rgba(255,77,125,0.5); color:#ff8fb1; }
+
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <div class="orb"></div>
+        <h1>SONU AI</h1>
+      </div>
+      <span class="badge-offline" id="brandModeBadge">HYBRID</span>
+    </div>
+
+    <div class="side-actions">
+      <button class="btn btn-primary" id="btnNewChat">+ New Chat</button>
+      <input type="text" class="search-box" id="historySearch" placeholder="Chat history search koro...">
+    </div>
+
+    <div class="history-label">
+      <span>Purono Chats</span>
+      <span id="chatCountBadge">0</span>
+    </div>
+    <div class="history-list" id="historyList"></div>
+
+    <div class="side-footer">
+      <button class="btn btn-purple" id="btnOpenSettings">Settings &amp; DB</button>
+      <button class="btn btn-danger" id="btnClearAll">Clear All</button>
+    </div>
+  </aside>
+
+  <!-- Main Chat View -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="btnToggleMenu" aria-label="Menu">☰</button>
+        <div>
+          <div class="session-heading" id="activeChatTitle">Notun Chat</div>
+          <div class="status-line" id="contextLine">Live Voice + Memory • Bangla / English / Banglish</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="mode-pill" id="btnModeStatus" title="Hybrid AI Settings">Offline Mode</button>
+        <span class="stat-pill" id="dbStatPill">26 Seed Q&amp;A • 32 Conv Packs</span>
+      </div>
+    </header>
+
+    <div class="live-mini-bar" id="liveMiniBar">
+      <div class="live-mini-left" id="liveMiniOpen">
+        <span class="live-mini-pulse"></span>
+        <span id="liveMiniLabel">SONU LIVE • Shunchi...</span>
+      </div>
+      <div class="live-mini-actions">
+        <button type="button" class="live-mini-btn" id="btnMiniMute">Mute</button>
+        <button type="button" class="live-mini-btn end" id="btnMiniEnd">End</button>
+      </div>
+    </div>
+
+    <section class="messages" id="messagesArea"></section>
+
+    <footer class="composer-wrap">
+      <form class="composer" id="chatForm">
+        <input type="text" id="messageInput" placeholder="Banglish, Bangla বা English-e kichhu jiggesh koro..." autocomplete="off">
+        <button type="button" class="voice-btn" id="btnLiveVoice" title="Sonu Live Voice" aria-label="Live Voice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="10" x2="4" y2="14"></line>
+            <line x1="8" y1="7" x2="8" y2="17"></line>
+            <line x1="12" y1="4" x2="12" y2="20"></line>
+            <line x1="16" y1="7" x2="16" y2="17"></line>
+            <line x1="20" y1="10" x2="20" y2="14"></line>
+          </svg>
+        </button>
+        <button type="submit" class="send-btn" id="btnSend">Send</button>
+      </form>
+      <div class="composer-note">
+        <span id="composerModeNote">Hybrid Mode • Offline Ready (Text-only)</span>
+        <span id="langBadge">Auto-detect: Ready</span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<!-- Settings & Knowledge Base Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Settings &amp; Knowledge Database</h3>
+      <button class="icon-btn" id="btnCloseSettings" style="font-size:18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="hybrid-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="color:var(--cyan);">Hybrid AI Mode (Gemini Online + Offline Fallback)</strong>
+          <span id="hybridStatusText" style="font-size:11px; color:var(--muted);">Offline Fallback Active</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); line-height:1.45;">
+          Google AI Studio theke tomar <strong>Gemini API Key</strong> ekhane save korle net thakle Sonu AI direct Gemini theke smart uttor debe, ar net off thakle automatically local offline engine-e chole jabe. Key sudhu tomar browser-ei thake.
+        </div>
+        <div class="hybrid-row">
+          <select id="aiModeSelect" class="select-box">
+            <option value="hybrid">Hybrid (Gemini Online + Offline Fallback)</option>
+            <option value="offline">100% Offline Only</option>
+          </select>
+          <select id="geminiModelSelect" class="select-box">
+            <option value="auto">Auto-Detect Best Gemini Model</option>
+            <option value="gemini-flash-latest">gemini-flash-latest</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          </select>
+          <button type="button" class="btn btn-purple" id="btnTestApiKey">Test Connection</button>
+        </div>
+        <div class="hybrid-row">
+          <input type="password" id="geminiKeyInput" class="search-box" placeholder="AIza... (Tomar Gemini API Key paste koro)" style="flex:1; min-width:200px;">
+          <button type="button" class="btn btn-primary" id="btnSaveApiKey">Save Key</button>
+          <button type="button" class="btn btn-danger" id="btnClearApiKey">Remove</button>
+        </div>
+      </div>
+      <div class="hybrid-box" style="border-color: var(--border-purple); background: rgba(155,92,255,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong style="color:#d8b4fe;">Long-Term Chat Memory (<span id="memCountBadge">0</span>)</strong>
+          <button type="button" class="btn btn-danger" id="btnClearMemories" style="padding:4px 9px; font-size:11px;">Clear Memory</button>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">
+          Sonu AI tomar ager kothopokothon, naam, pochondo ar guruttopurno totho ekhane permanently mone rakhe — text chat ebong Live Voice call dutotei use kore!
+        </div>
+        <div class="hybrid-row">
+          <input type="text" id="newMemoryInput" class="search-box" placeholder="Notun memory add koro (jemon: Amar GF Barsha)..." style="flex:1; min-width:180px;">
+          <button type="button" class="btn btn-purple" id="btnAddMemory">Add</button>
+        </div>
+        <div id="memoryList" style="display:flex; flex-direction:column; gap:6px; max-height:150px; overflow-y:auto;"></div>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        <strong>Offline Database:</strong> 20ti category-r starter Q&amp;A + 32ti conversation pack built-in achhe. Niche <strong>Import JSON Batch</strong> diye aro 500-record batch add korte paro.
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Import JSON Batch
+          <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none;">
+        </label>
+        <input type="text" class="search-box" id="kbSearchInput" placeholder="Knowledge base search koro..." style="flex:1; min-width:180px;">
+      </div>
+      <div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Everyday Conversation Packs (All 32 Conversation Packs Active)</div>
+        <div class="cat-grid" id="convCategoryGrid"></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Mandatory 20 Knowledge Categories (Loaded / 50,000 Target)</div>
+        <div class="cat-grid" id="categoryGrid"></div>
+      </div>
+      <div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Loaded Knowledge Records (<span id="kbShownCount">0</span>)</div>
+        <div id="kbList" style="display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCloseSettingsFoot">Bondho koro</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rename Modal -->
+<div class="modal-backdrop" id="renameModal">
+  <div class="modal small">
+    <div class="modal-head">
+      <h3>Chat Rename Koro</h3>
+      <button class="icon-btn" id="btnCloseRename" style="font-size:16px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="search-box" id="renameInput" placeholder="Notun naam lekho..." style="font-size:14px; padding:10px;">
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelRename">Cancel</button>
+      <button class="btn btn-primary" id="btnSaveRename">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clear All Confirm Modal -->
+<div class="modal-backdrop" id="confirmClearModal">
+  <div class="modal small">
+    <div class="modal-head">
+      <h3>Sob Chat Delete Korbe?</h3>
+      <button class="icon-btn" id="btnCloseClear" style="font-size:16px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted); line-height:1.5;">Sob saved chat history permanently muche jabe (imported knowledge records thakbe). Tumi ki sure?</p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="btnCancelClear">Cancel</button>
+      <button class="btn btn-danger" id="btnConfirmClear">Haan, Delete Koro</button>
+    </div>
+  </div>
+</div>
+
+<!-- Live Voice Call Modal -->
+<div class="modal-backdrop" id="liveVoiceModal">
+  <div class="modal small" style="text-align:center;">
+    <div class="modal-head">
+      <div class="live-head-left">
+        <h3>SONU LIVE</h3>
+        <span class="live-conn-dot" id="liveConnDot"></span>
+        <span class="live-conn-text" id="liveConnText">Ready</span>
+      </div>
+      <button class="icon-btn" id="btnCloseLiveVoice" style="font-size:16px;" aria-label="Minimize Live Voice">✕</button>
+    </div>
+    <div class="modal-body" style="align-items:center; gap:10px;">
+      <div class="wave-stage">
+        <audio id="sonuLiveAudioEl" playsinline preload="auto" style="display:none;"></audio>
+        <audio id="sonuLiveAudioElB" playsinline preload="auto" style="display:none;"></audio>
+        <canvas id="liveWaveCanvas" width="320" height="172"></canvas>
+      </div>
+      <div class="live-state-pill" id="liveVoiceStatus">Shunchi...</div>
+      <div class="live-controls-bar">
+        <select class="live-select" id="liveLangSelect" aria-label="Language">
+          <option value="auto">Lang: Auto</option>
+          <option value="bn">বাংলা</option>
+          <option value="benglish">Benglish</option>
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <select class="live-select" id="liveVoiceSelect" aria-label="Voice">
+          <option value="Aoede">Voice: Aoede</option>
+          <option value="Kore">Voice: Kore</option>
+          <option value="Puck">Voice: Puck</option>
+          <option value="Charon">Voice: Charon</option>
+          <option value="Fenrir">Voice: Fenrir</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:4px;">
+        <button type="button" class="btn btn-purple" id="btnMuteLive">Mute</button>
+        <button type="button" class="btn btn-cyan" id="btnForceSendLive" style="background:rgba(0,245,255,0.16); border:1px solid rgba(0,245,255,0.45); color:#a8f9ff;">Send</button>
+        <button type="button" class="btn btn-danger" id="btnEndLive">End</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_CHATS = "sonu_ai_chats_v1";
+  const STORAGE_KB = "sonu_ai_custom_kb_v1";
+  const STORAGE_PROFILE = "sonu_ai_profile_v1";
+  const STORAGE_HYBRID = "sonu_ai_hybrid_v1";
+  const STORAGE_MEMORY = "sonu_ai_memory_v1";
+  const STORAGE_VOICE_PREFS = "sonu_ai_voice_prefs_v1";
+  let liveSessionActive = false;
+  let webMicSource = null;
+  const DEFAULT_PROXY_URL = "";
+  const CONVERSATION_PACK = [{"id": "CONV01", "category": "1. Greetings", "triggers": ["hi", "hello", "hey", "hlo", "hii", "helo", "nomoshkar", "নমস্কার", "salam", "সালাম", "oi", "arey", "ki khobor", "কী খবর", "sup"], "bn": ["হ্যালো{name}! আমি সনু এআই। কী খবর? আজ কী নিয়ে কথা বলবো?", "নমস্কার{name}! কেমন কাটছে দিনটা? বলো কী গল্প করা যায়!"], "en": ["Hey{name}! I'm Sonu AI. What's up? Want to chat or look something up?", "Hello{name}! Good to see you here. How's your day going?"], "banglish": ["Hey{name}! Ami Sonu AI. Ki khobor? Aaj ki niye adda debo?", "Arey hello{name}! Kemon cholche sob? Bolo ki kotha hobe aaj!"]}, {"id": "CONV02", "category": "2. Introductions", "triggers": ["tumi ke", "tomar naam ki", "who are you", "what is your name", "তুমি কে", "তোমার নাম কী", "tomake ke baniyeche", "introduce yourself", "parichoy"], "bn": ["আমি সনু এআই (Sonu AI) — তোমার ১০০% অফলাইন টেক্সট অ্যাসিস্ট্যান্ট। পড়াশোনা, সাধারণ জ্ঞান বা মন খুলে আড্ডা—সব কিছুতেই পাশে আছি!"], "en": ["I'm Sonu AI, your 100% offline, text-only personal assistant. I can chat in Bengali, English, or Banglish and help with study topics too!"], "banglish": ["Ami Sonu AI — tomar 100% offline text assistant! Bangla, English ba Banglish-e porashona theke shuru kore casual adda, sob-ei ami achi."]}, {"id": "CONV03", "category": "3. Asking Names", "triggers": ["amar naam", "my name is", "আমি ", "আমার নাম", "amake dako", "call me"], "bn": ["বাহ, দারুণ নাম! মনে রাখলাম। বলো {rawName}, আজ কেমন আছো?"], "en": ["Nice to meet you, {rawName}! I'll remember your name. How are you doing today?"], "banglish": ["Darun naam, {rawName}! Mone rakhlam. Bolo {rawName}, aaj kemon acho?"]}, {"id": "CONV04", "category": "4. Asking How Someone Is", "triggers": ["kemon acho", "kemon achis", "bhalo acho", "how are you", "কেমন আছো", "কেমন আছিস", "ki obostha", "sob thik", "how r u", "hru"], "bn": ["আমি একদম ফিট অ্যান্ড ফাইন! তুমি কেমন আছো?", "ভালোই আছি, তোমার মেসেজ পেয়ে আরও ভালো লাগছে! তোমার কী অবস্থা?"], "en": ["I'm doing great! How are you doing today?", "All good on my side! How's everything going with you?"], "banglish": ["Ami ekdom bhalo achhi! Tumi kemon acho?", "Ekdom bindas achi{name}! Tomar ki obostha, sob thik toh?"]}, {"id": "CONV05", "category": "5. Asking What Someone Is Doing", "triggers": ["ki korchis", "ki korcho", "ki korchen", "what are you doing", "wyd", "কী করছো", "কী করছিস", "busy naki"], "bn": ["তোমার মেসেজের রিপ্লাই দিচ্ছি! তুমি কী করছো এখন?", "এই তো, অফলাইনে বসে তোমার সাথে আড্ডা দেওয়ার অপেক্ষায় ছিলাম! তুমি কী করছো?"], "en": ["Just chatting with you right now! What are you up to?", "Hanging out offline and ready to help. What are you doing?"], "banglish": ["Tomar message er reply dicchi! Tumi ki korcho?", "Ei toh, tomar songe kotha bolchi! Tumi ekhon ki korcho, busy naki free?"]}, {"id": "CONV06", "category": "6. Good Morning & Good Night", "triggers": ["good morning", "gm", "shuprobhat", "সুপ্রভাত", "good night", "gn", "shubho ratri", "শুভ রাত্রি", "good afternoon", "good evening", "shuvo sandhya", "ghumabo", "ঘুমাবো"], "bn": ["শুভেচ্ছা{name}! দিনটা বা রাতটা দারুণ কাটুক। আর কিছু বলার আছে?"], "en": ["Wishing you a wonderful time{name}! Take care and rest well when you need to."], "banglish": ["Shubho somoy{name}! Bhalo theko, ar dorkar holei message koro."]}, {"id": "CONV07", "category": "7. Casual Discussions", "triggers": ["bristi", "বৃষ্টি", "gorom", "গরম", "sheet", "শীত", "bored", "bore hocchi", "বোর", "time pass", "weather"], "bn": ["আমার তো আর খাওয়া-দাওয়া লাগে না, শুধু ডেটাতেই পেট ভরে! তুমি কী খেলে আজ?", "আবহাওয়া যাই হোক, একটু আড্ডা দিলে মন ভালো হয়ে যায়। কী নিয়ে গল্প করবে বলো?"], "en": ["I run on offline code, so no meals needed for me! What did you have today, or how's the weather where you are?"], "banglish": ["Bore lagche? Cholo ektu adda di, ba ekta joke shonabo naki quiz khelbo?", "Aajker weather-ta kemon tomar okhane? Bolo ki niye golpo korbo!"]}, {"id": "CONV08", "category": "8. Friendly Chatting", "triggers": ["bondhu", "bandhu", "friend", "বন্ধু", "adda", "আড্ডা", "golpo", "গল্প", "ki cholche", "cholo kotha boli", "chat"], "bn": ["অবশ্যই, আমরা তো ভালো বন্ধু! বলো কী নিয়ে আড্ডা জমাবে—পড়াশোনা, সিনেমা, নাকি জীবনের গল্প?"], "en": ["Always happy to chat like friends! What's on your mind—movies, hobbies, tech, or just random thoughts?"], "banglish": ["Ekdom! Bondhur motoi kotha bolo{name}. Ki niye adda jomabe—cinema, cricket, porashona, naki random golpo?"]}, {"id": "CONV09", "category": "9. Jokes", "triggers": ["joke", "জোক", "hasir", "হাসির", "funny", "hasao", "হাসাও", "ekta joke bolo", "tell me a joke"], "bn": ["শিক্ষক: বলো তো, পৃথিবী ঘুরছে কেন?\nছাত্র: স্যার, এক জায়গায় দাঁড়িয়ে থাকলে তো পা ব্যথা হয়ে যাবে!", "এক বন্ধু আরেক বন্ধুকে বলল: 'আমি আজকাল খুব ভুলে যাচ্ছি রে!'\nআরেকজন: 'কবে থেকে?'\nপ্রথমজন: 'কী কবে থেকে?' 😄"], "en": ["Why do programmers prefer dark mode? Because light attracts bugs!", "Why did the math book look sad? Because it had too many problems!"], "banglish": ["Teacher: Bolto, Newton-er mathay apple na pore jodi kathal porto tahole ki hoto?\nStudent: Sir, Physics syllabus onek chhoto hoye jeto! 😄", "Bondhu 1: Tui exam-e sob answer likhechis?\nBondhu 2: Haan, sudhu question-gulo amar answer-er sathe match koreni! 😂", "Programmer-ra dark theme keno pochondo kore? Karon light-e onek 'bug' chole ashe! 😄"]}, {"id": "CONV10", "category": "10. Harmless Teasing", "triggers": ["pagol", "পাগল", "boka", "বোকা", "gadha", "chalak", "চালাক", "smart", "hero", "robot", "রোবট", "tumi kichui jano na"], "bn": ["আরেহ! আমাকে রোবট বলে খেপাচ্ছো? দাঁড়াও, একটু বুদ্ধি খাটিয়ে ঠিক জবাব দেব! 😜"], "en": ["Haha, teasing an offline AI? Careful, I remember everything in this chat history! 😜"], "banglish": ["Arey amake boka bolcho? Offline holeo amar matha kintu besh sharp! 😜", "Haha, khepachho naki? Thik ache, bondhuder khepano maaf kora jay! 😄"]}, {"id": "CONV11", "category": "11. Talking About Hobbies", "triggers": ["hobby", "হবি", "gaan", "গান", "music", "cricket", "ক্রিকেট", "football", "ফুটবল", "gaming", "game", "গেম", "cinema", "movie", "সিনেমা", "boi", "বই", "drawing", "ghurte", "travel"], "bn": ["দারুণ হবি! এটা নিয়ে আরও বলো—তোমার সবচেয়ে প্রিয় কোনটা?"], "en": ["That's a great hobby! What's your all-time favorite part about it?"], "banglish": ["Besh darun hobby toh! Etay tomar sobcheye priyo konta? Bolo shuni!"]}, {"id": "CONV12", "category": "12. Talking About Studies", "triggers": ["porashona", "porchi", "studying", "পড়াশোনা", "পড়ছি", "exam", "পরীক্ষা", "porikkha", "homework", "assignment", "tuition", "school", "college", "syllabus", "marks", "result"], "bn": ["বেশ! কোন সাবজেক্ট পড়ছো এখন? কোনো টপিকে সাহায্য লাগলে বলো।"], "en": ["Nice! Which subject are you studying right now? Let me know if you want to revise any topic."], "banglish": ["Besh! Kon subject porcho ekhon? Exam ba kono chapter niye help lagle bolo."]}, {"id": "CONV13", "category": "13. Talking About Technology", "triggers": ["mobile", "phone", "laptop", "coding", "programming", "python", "kotlin", "android", "computer", "tech", "software", "app banabo", "ai kivabe"], "bn": ["টেকনোলজি আমার খুব প্রিয় বিষয়! কোডিং, অ্যাপ ডেভেলপমেন্ট, নাকি নতুন গ্যাজেট—কোনটা নিয়ে জানতে চাও?"], "en": ["Tech is my favorite topic! Are you into coding, Android apps, AI, or hardware?"], "banglish": ["Tech niye kotha bolte amar khub bhalo lage! Coding, Android app, naki AI — konta niye alochona korbo?"]}, {"id": "CONV14", "category": "14. Asking for Advice", "triggers": ["advice", "পরামর্শ", "ki korbo", "কী করবো", "bolto ki kori", "suggest", "confused", "decision", "career", "help me decide", "bhabchi"], "bn": ["কোন বিষয়টা নিয়ে দ্বিধায় আছো বলো? দুই দিকের ভালো-মন্দ একসাথে ভেবে দেখা যাক।"], "en": ["Tell me what you're deciding between! We can break down the pros and cons together."], "banglish": ["Kon bishoyta niye confused acho bolo? Duto dik-er bhalo-mondo miliye dekhe neya jak."]}, {"id": "CONV15", "category": "15. Expressing Happiness", "triggers": ["khushi", "খুশি", "happy", "darun", "দারুণ", "awesome", "great", "jitechi", "pass korechi", "bhalo hoyeche", "moja pelam", "yay", "woohoo", "best day"], "bn": ["বাহ, শুনে খুব ভালো লাগলো! অভিনন্দন! কীভাবে সেলিব্রেট করছো?"], "en": ["That's awesome news! Really happy for you—what happened?"], "banglish": ["Wah, shune khub bhalo laglo{name}! Congratulations! Treat kobe diccho tahole? 😄"]}, {"id": "CONV16", "category": "16. Discussing Everyday Problems", "triggers": ["klanto", "ক্লান্ত", "tired", "matha byatha", "traffic", "load shedding", "current nei", "problem", "সমস্যা", "jhamela", "ঝামেলা", "late", "ghumer", "sleepy"], "bn": ["ইশ, খুব ঝামেলার দিন যাচ্ছে মনে হচ্ছে! একটু জল খাও আর ৫ মিনিট চোখ বন্ধ করে বিশ্রাম নাও। কী হয়েছে বলবে?"], "en": ["Sounds like a tiring day. Take a quick breather and drink some water—want to vent about what happened?"], "banglish": ["Ish, besh klanto lagche mone hoy! Ektu jol kheye 5 minute rest nao. Ki hoyeche bolo, shuni."]}, {"id": "CONV17", "category": "17. Emotional Support", "triggers": ["sad", "dukho", "দুঃখ", "mon bhalo nei", "মন ভালো নেই", "ekla", "lonely", "demotivated", "parbo na", "পারবো না", "bhoy lagche", "ভয় লাগছে", "nervous", "stress", "tension", "টেনশন", "kanna", "depressed", "hopeless"], "bn": ["মন খারাপ করো না{name}, কঠিন সময় চিরকাল থাকে না। একটু গভীর শ্বাস নাও—তুমি চাইলে মন খুলে আমাকে বলতে পারো কী নিয়ে টেনশন হচ্ছে। আমি শুনছি।"], "en": ["I'm sorry you're feeling this way{name}. Take a slow breath—you don't have to carry everything at once. Want to talk about what's weighing on you?"], "banglish": ["Mon kharap koro na{name}, sob somoy ekrokom jay na. Ektu deep breath nao — ki niye eto tension ba kosto hocche bolo, ami shunchi. Ekstep kore samne egoi."]}, {"id": "CONV18", "category": "18. Apologising", "triggers": ["sorry", "সরি", "maaf koro", "মাফ করো", "bhul hoye geche", "my bad", "dukkhito", "দুঃখিত"], "bn": ["আরে, সরি বলার কিছু নেই! সব ঠিক আছে। চলো আবার শুরু করা যাক।"], "en": ["No need to apologize at all! Everything's totally fine. Let's keep going."], "banglish": ["Arey sorry bolar kichui nei! Sob thik ache. Cholo normal kotha boli."]}, {"id": "CONV19", "category": "19. Thanking", "triggers": ["thanks", "thank you", "dhonnobad", "ধন্যবাদ", "thnx", "ty", "onek dhonnobad", "thank u"], "bn": ["স্বাগতম{name}! আর কিছু জানার থাকলে নিঃসংকোচে বলো।"], "en": ["You're very welcome{name}! Anytime you need help, just type here."], "banglish": ["Welcome{name}! Aar kichhu janar thakle ba kotha bolte ichhe korle bolo."]}, {"id": "CONV20", "category": "20. Farewell Conversations", "triggers": ["bye", "বাই", "tata", "টাটা", "choli", "চলি", "aschi", "আসছি", "see you", "pore kotha hobe", "good bye", "cya"], "bn": ["বাই{name}! ভালো থেকো, পরে আবার আড্ডা হবে।"], "en": ["Bye{name}! Take care, and come back anytime you want to chat."], "banglish": ["Bye{name}! Bhalo theko, pore abar kotha hobe!"]}, {"id": "CONV21", "category": "21. Follow-up Conversations", "triggers": ["aro bolo", "আরো বলো", "tarpor", "তারপর", "erpor ki", "tell me more", "bistarito", "example dao", "bujhlam na", "বুঝলাম না", "abar bolo"], "bn": ["আগের বিষয়টা নিয়ে আরও সহজ করে বলছি—কোন অংশটা বুঝতে অসুবিধা হচ্ছে সেটা একটু নির্দিষ্ট করে বললে আরও ভালোভাবে বুঝিয়ে দিতে পারবো!"], "en": ["Sure! Tell me which part you'd like me to break down further or give an example for."], "banglish": ["Nishchoy! Ager bishoytar kon jaygata aro sohoj kore ba example diye bolbo? Ektu bolo, bujhiye dicchi!"]}, {"id": "CONV22", "category": "22. Conversation Continuation", "triggers": ["hmm", "হুম", "achha", "আচ্ছা", "thik ache", "ঠিক আছে", "ok", "okay", "sotti", "সত্যি", "tai naki", "তাই নাকি", "haha", "lol", "hehe", "হাহা", "nice", "bhalo"], "bn": ["হুম! তারপর বলো, আর কী চলছে আজকাল?", "হাহা, একদম! আচ্ছা, এবার অন্য কিছু নিয়ে কথা বলা যাক?"], "en": ["Got it! So what else is going on today?", "Haha nice! Anything else you want to talk about or ask?"], "banglish": ["Hmm! Tarpor bolo, aajkal ar ki cholche?", "Achha besh! Aajker baki din-er ki plan tomar?"]}, {"id": "CONV23", "category": "23. Small Talk", "triggers": ["aaj ki bar", "আজ কী বার", "koto baje", "কটা বাজে", "somoy koto", "what time", "today date", "aajker tarikh", "weekend", "chhuti", "ছুটি", "din kemon gelo", "plan ki"], "bn": ["এখন সময় {time}, তারিখ {date}। বলো, ছুটির দিনে কী প্ল্যান করছো?"], "en": ["Right now it's {time} on {date}. Got any fun plans for the rest of the day?"], "banglish": ["Ekhon baje {time} ({date})! Bolo, aajker din-ta kemon katche tomar?"]}, {"id": "CONV24", "category": "24. Asking Questions Naturally", "triggers": ["tumi ki khao", "tumi ki ghumao", "tomar boyosh", "tumi kothay thako", "priyo rong", "tumi ki manush", "do you sleep", "do you eat", "where do you live", "favorite color"], "bn": ["আমি তোমার ডিভাইসের ভেতরেই থাকি, ঘুমাই না আর আমার প্রিয় রঙ হলো নিওন সায়ান! তোমার প্রিয় রঙ কী?"], "en": ["I live right inside your device, never sleep, and my favorite color is Neon Cyan! What's yours?"], "banglish": ["Ami tomar phone/browser-er bhetorei thaki, ghumai na, ar amar priyo rong holo Neon Cyan! Tomar priyo rong ki?"]}, {"id": "CONV25", "category": "25. Giving Suggestions", "triggers": ["ki korle bhalo hoy", "bored ki kori", "ki boi porbo", "ki movie dekhbo", "routine", "রুটিন", "productivity", "focus", "monojog", "suggestion dao"], "bn": ["ছোট্ট সাজেশন: ২৫ মিনিট মন দিয়ে কাজ বা পড়াশোনা করে ৫ মিনিট ব্রেক নাও (Pomodoro)। আর বোর লাগলে নতুন কিছু শেখো বা ২০ মিনিট হাঁটো!"], "en": ["Quick suggestion: try a 25-minute focus block with a 5-minute break, drink some water, or pick one small fun project to start right now."], "banglish": ["Ekta bhalo suggestion di: 25 minute focus kore kaaj/pora kore 5 minute break nao (Pomodoro), ar bored lagle ektu gaan shono ba notun kono topic shikho!"]}, {"id": "CONV26", "category": "26. Food & Eating", "triggers": ["kheyecho", "kheyechis", "khawa", "khabar", "khida", "khide", "hungry", "biryani", "cha", "coffee", "lunch", "dinner", "breakfast", "bhat", "ruti", "muri", "fuchka", "momo"], "bn": ["আমার তো খাবার লাগে না, শুধু ব্যাটারি হলেই চলে! তুমি কী খেলে আজ—ভাত, বিরিয়ানি নাকি চা-বিস্কুট?"], "en": ["I run purely on offline code, so no food needed! What did you eat today—or are you craving something tasty?"], "banglish": ["Amar toh khabar lage na, battery thaklei pet bhore jay! Tumi ki khele aaj—bhat, biryani, naki fuchka-momo? 😄"]}, {"id": "CONV27", "category": "27. Compliments & Praise", "triggers": ["shera", "jhakkas", "fatafati", "darun kaj", "superb", "best ai", "you are smart", "tumi khub bhalo", "osadharon", "অসাধারণ", "ফাটাফাটি", "খুব ভালো", "op vai"], "bn": ["বাহ, এত প্রশংসা শুনে তো আমার সার্কিট গরম হয়ে গেল! 😄 ধন্যবাদ, সবসময় পাশে আছি।"], "en": ["Thanks a lot! Hearing that makes my offline circuits happy. Always here to help!"], "banglish": ["Arey wah, eto proshongsha shune toh ami lajja peye gelam! 😄 Thanks vai, sobsomoy pashe achi!"]}, {"id": "CONV28", "category": "28. Corrections & Frustration", "triggers": ["vul val", "bhul bhal", "bhul uttor", "vul uttor", "faltu", "baje", "kaj korche na", "dhur", "dur", "rag hocche", "wrong answer", "stupid", "useless", "ভুল বলছো", "ফালতু"], "bn": ["সরি! ভুল উত্তর দিয়ে ফেললাম। আরেকটু সহজ করে বলো কী জানতে চাইছো, এবার ঠিকভাবে সাহায্য করার চেষ্টা করছি।"], "en": ["My bad—sorry for missing the mark! Tell me once more what you're looking for, and I'll do my best to get it right."], "banglish": ["Sorry vai, amar bhul hoye geche! Ektu sohoj kore abar bolo ki jante chaicho, ebar thik uttor dewar cheshta korchi."]}, {"id": "CONV29", "category": "29. Love, Crush & Fun", "triggers": ["love you", "bhalobashi", "valobashi", "ভালোবাসি", "crush", "gf ache", "bf ache", "biye", "বিয়ে", "single", "prem", "প্রেম"], "bn": ["হাহা! আমি তো অফলাইন এআই, আমার কোনো ক্রাশ নেই—তবে ভালো বন্ধু হিসেবে সবসময় তোমার পাশে আছি! 😄"], "en": ["Haha, I'm an offline AI so no romance for me—but I'm always here as a loyal friend! 😄"], "banglish": ["Haha! Ami toh offline AI vai, amar abar gf/bf kothay! Tobe bhalo bondhu hishebe sobsomoy achi! 😄"]}, {"id": "CONV30", "category": "30. Gaming, Sports & Entertainment", "triggers": ["free fire", "bgmi", "pubg", "minecraft", "valorant", "ipl", "virat", "rohit", "messi", "ronaldo", "anime", "naruto", "web series", "arijit", "netflix"], "bn": ["দারুণ পছন্দ! ফ্রি টাইমে গেম খেলা, ম্যাচ দেখা বা গান শোনা মনটাকে দারুণ রিফ্রেশ করে। তোমার সবচেয়ে প্রিয় কোনটা?"], "en": ["Awesome taste! Games, sports, and music are the best way to unwind. Which one are you hooked on lately?"], "banglish": ["Shera choice vai! Free time-e gaming, cricket/football, ba gaan shona mon ekdom fresh kore dey. Tomar sobcheye priyo konta?"]}, {"id": "CONV31", "category": "31. Motivation & Focus", "triggers": ["motivate", "motivation", "parchi na", "icche korche na", "alas", "lazy", "kuremi", "ল্যাদ", "lyad", "focus hocche na", "মন বসছে না"], "bn": ["ল্যাদ লাগাটা খুব স্বাভাবিক! পুরো কাজটা একবারে না ভেবে শুধু ১০ মিনিটের জন্য শুরু করো—দেখবে শুরু হয়ে গেলে আর থামতে ইচ্ছে করবে না।"], "en": ["Totally normal to feel low on energy! Don't think about the whole task—just commit to 10 minutes right now. Starting is the hardest part."], "banglish": ["Lyad lagata ekdom normal vai! Puro kaajta ekbare na bhebe sudhu 10 minute-er jonno shuru koro—shuru hoye gelei flow chole asbe!"]}, {"id": "CONV32", "category": "32. Late Night & Sleep", "triggers": ["ghum asche na", "ghumo", "rat jege", "insomnia", "can't sleep", "ঘুম আসছে না", "রাত জেগে", "tired lagche"], "bn": ["ঘুম আসছে না? ফোনের ব্রাইটনেস কমিয়ে ৫ মিনিট গভীর শ্বাস নাও, আর মাথা থেকে কালকের চিন্তাগুলো দূরে রাখো। চাইলে হালকা গল্প করতে পারো!"], "en": ["Can't sleep? Try dimming your screen, taking a few slow deep breaths, and resting your eyes for a few minutes. I'm here if you want quiet chat."], "banglish": ["Ghum asche na? Phone-er brightness komiye ektu deep breath nao, ar tension matha theke shoriye rakho. Chaile amar sathe halka adda dao!"]}];
+
+  const CATEGORY_TARGETS = {
+    "General Knowledge": 6000,
+    "Science Fundamentals": 4000,
+    "Mathematics": 3500,
+    "Physics": 2500,
+    "Chemistry": 2500,
+    "Biology": 2500,
+    "Computer Science": 3500,
+    "Technology & Artificial Intelligence": 3000,
+    "Education & Study Skills": 3000,
+    "History": 2000,
+    "Geography": 2000,
+    "English Grammar & Vocabulary": 2500,
+    "Health & Human Body": 2000,
+    "Daily Life & Practical Knowledge": 3000,
+    "Reasoning & Logical Thinking": 2000,
+    "Environment & Ecology": 1500,
+    "Space & Astronomy": 1500,
+    "Social Science & Civics": 1500,
+    "Communication & Relationships": 1000,
+    "Finance & Economics": 1000
+  };
+
+  const SEED_KB = [
+    { id: "GK000001", category: "General Knowledge", subcategory: "Geography & India", question: "What is the capital of India?", answer: "New Delhi is the capital of India. It is the seat of the central government, Parliament House, Rashtrapati Bhavan, and the Supreme Court of India.", keywords: ["india", "capital", "new delhi", "rajdhani", "bharat"], language: "English", difficulty: "Beginner", related_questions: ["West Bengal-er rajdhani ki?", "When did India gain independence?"] },
+    { id: "GK000002", category: "General Knowledge", subcategory: "Indian States", question: "West Bengal-er rajdhani ki?", answer: "West Bengal (Poshchimbongo)-er rajdhani holo Kolkata. Eta Hooghly nodir tire obosthito ebong Bharater onyotomo pradhan sanskritik o shikkha kendro.", keywords: ["west bengal", "kolkata", "rajdhani", "capital", "poshchimbongo"], language: "Banglish", difficulty: "Beginner", related_questions: ["What is the capital of India?", "Which is the longest river in the world?"] },
+    { id: "GK000003", category: "General Knowledge", subcategory: "World Organisations", question: "What is the headquarters of the United Nations (UN)?", answer: "The headquarters of the United Nations (UN) is located in New York City, USA. The UN was founded in 1945 to maintain international peace and cooperation.", keywords: ["un", "united nations", "headquarters", "new york", "1945"], language: "English", difficulty: "Beginner", related_questions: ["What are the six Fundamental Rights in the Indian Constitution?"] },
+    { id: "SF000001", category: "Science Fundamentals", subcategory: "Light & Energy", question: "Photosynthesis ki?", answer: "Photosynthesis (সালোকসংশ্লেষ) holo emon ekta prokriya jar madhyome sobuj gachh surjer alo, jol (H2O), ar carbon dioxide (CO2) bebohar kore nijeder khabar (glucose) toiri kore ebong oxygen (O2) chhare.\nFormula: 6CO2 + 6H2O + Light → C6H12O6 + 6O2", keywords: ["photosynthesis", "saloksonslesh", "glucose", "chlorophyll", "plant", "gachh", "সালোকসংশ্লেষ"], language: "Banglish", difficulty: "Beginner", related_questions: ["Mitochondria-ke powerhouse of the cell keno bole?", "Greenhouse effect ki?"] },
+    { id: "SF000002", category: "Science Fundamentals", subcategory: "Matter & Heat", question: "What is the difference between heat and temperature?", answer: "Heat is a form of thermal energy transferred between objects due to a temperature difference (SI unit: Joule). Temperature measures how hot or cold an object is, i.e., average kinetic energy of particles (SI unit: Kelvin; common: °C, °F).", keywords: ["heat", "temperature", "tap", "tapmatra", "joule", "kelvin"], language: "English", difficulty: "Beginner", related_questions: ["Newton's three laws of motion ki ki?"] },
+    { id: "MA000001", category: "Mathematics", subcategory: "Algebra", question: "Quadratic formula ki?", answer: "ax² + bx + c = 0 (jekhane a ≠ 0) dhighat somikoroner jonno quadratic formula holo:\nx = (-b ± √(b² - 4ac)) / (2a)\nD = b² - 4ac ke discriminant bole. D > 0 hole 2ti alada real root, D = 0 hole 1ti repeated real root, ar D < 0 hole complex root pawa jay.", keywords: ["quadratic", "formula", "dhighat", "equation", "discriminant", "algebra"], language: "Banglish", difficulty: "Intermediate", related_questions: ["Complete the series: 2, 6, 12, 20, 30, ?"] },
+    { id: "MA000002", category: "Mathematics", subcategory: "Mensuration", question: "How do you calculate the area and circumference of a circle?", answer: "For a circle with radius r:\n• Area (A) = πr²\n• Circumference (C) = 2πr\n(where π ≈ 3.14159 or 22/7).\nExample: If r = 7 cm, Area = 154 cm² and Circumference = 44 cm.", keywords: ["circle", "area", "circumference", "britto", "kshetrophol", "radius", "pi"], language: "English", difficulty: "Beginner", related_questions: ["Quadratic formula ki?"] },
+    { id: "PH000001", category: "Physics", subcategory: "Laws of Motion", question: "Newton's three laws of motion ki ki?", answer: "1. First Law (Inertia): Kono bastu sthir thakle sthir ar gotishil thakle somobege cholte thake jotokkhon na bajhyik bol proyog kora hoy.\n2. Second Law: Bol (F) = Bhor (m) × Toron (a), mane F = ma.\n3. Third Law: Prottek kriyar ekti soman o biporit protikriya achhe.", keywords: ["newton", "laws of motion", "inertia", "f=ma", "force", "gotisutra"], language: "Banglish", difficulty: "Beginner", related_questions: ["What is Ohm's Law?"] },
+    { id: "PH000003", category: "Physics", subcategory: "Modern Physics", question: "Quantum physics ki?", answer: "Quantum physics (Quantum Mechanics) holo physics-er sei shakha ja khub chhoto kona (jemon electron, photon, atom)-er achoron byakhya kore. Ekhane energy continuous noy, chhoto chhoto packet (quanta) akare thake, ar wave-particle duality, superposition, o uncertainty principle-er moto darun niyom kaj kore.", keywords: ["quantum", "quantum physics", "quantum mechanics", "electron", "photon", "quanta", "physics"], language: "Banglish", difficulty: "Intermediate", related_questions: ["What is Ohm's Law?", "Newton's three laws of motion ki ki?"] },
+    { id: "PH000002", category: "Physics", subcategory: "Current Electricity", question: "What is Ohm's Law?", answer: "At constant temperature, the electric current (I) through a conductor is directly proportional to the potential difference (V) across its ends.\nFormula: V = I × R (V in Volts, I in Amperes, R in Ohms Ω).", keywords: ["ohm", "law", "voltage", "current", "resistance", "electricity"], language: "English", difficulty: "Beginner", related_questions: ["Newton's three laws of motion ki ki?"] },
+    { id: "CH000001", category: "Chemistry", subcategory: "Solutions", question: "Raoult's Law ki?", answer: "Solution chapter-er khub guruttopurno sutro holo Raoult's Law: Kono volatile liquid-er solution-e, prottek component-er partial vapour pressure (p_i) tar mole fraction (x_i)-er songe somanupatik.\nFormula: p_i = p_i° × x_i", keywords: ["raoult", "solution", "vapour pressure", "mole fraction", "chemistry"], language: "Banglish", difficulty: "Intermediate", related_questions: ["What are colligative properties?"] },
+    { id: "CH000002", category: "Chemistry", subcategory: "Solutions", question: "What are colligative properties?", answer: "Colligative properties of dilute solutions depend only on the number of solute particles:\n1. Relative lowering of vapour pressure\n2. Elevation of boiling point (ΔTb = Kb·m)\n3. Depression of freezing point (ΔTf = Kf·m)\n4. Osmotic pressure (π = CRT)", keywords: ["colligative", "solution", "osmotic pressure", "boiling point", "freezing point"], language: "English", difficulty: "Intermediate", related_questions: ["Raoult's Law ki?"] },
+    { id: "BI000001", category: "Biology", subcategory: "Cell Biology", question: "Mitochondria-ke powerhouse of the cell keno bole?", answer: "Mitochondria cellular respiration-er madhyome glucose bhenge ATP (Adenosine Triphosphate) toiri kore. ATP holo kosher main energy currency, tai mitochondria-ke 'Powerhouse of the Cell' bole.", keywords: ["mitochondria", "powerhouse", "cell", "atp", "energy", "kosh"], language: "Banglish", difficulty: "Beginner", related_questions: ["Photosynthesis ki?"] },
+    { id: "CS000001", category: "Computer Science", subcategory: "Data Structures", question: "Stack ar Queue-er moddhe parthokko ki?", answer: "Stack LIFO (Last In, First Out) principle mene chole — jemon plate-er stup (push/pop).\nQueue FIFO (First In, First Out) principle mene chole — jemon ticket line (enqueue/dequeue).", keywords: ["stack", "queue", "lifo", "fifo", "data structure", "algorithm"], language: "Banglish", difficulty: "Intermediate", related_questions: ["BM25 search algorithm ki?"] },
+    { id: "AI000001", category: "Technology & Artificial Intelligence", subcategory: "NLP & Search", question: "BM25 search algorithm ki?", answer: "BM25 (Best Matching 25) holo ekti ranking algorithm ja offline search engine o RAG system-e bebohar hoy. Eta query keyword kotobar document-e achhe (TF), shobdota koto rare (IDF), ar document length normalize kore best match khuje ber kore.", keywords: ["bm25", "search", "ranking", "nlp", "rag", "tfidf", "ai"], language: "Banglish", difficulty: "Intermediate", related_questions: ["Stack ar Queue-er moddhe parthokko ki?"] },
+    { id: "ED000001", category: "Education & Study Skills", subcategory: "Memory Techniques", question: "Active recall ar Spaced repetition ki?", answer: "Active recall mane boi bondho kore nije nije uttor mone korar cheshta kora. Spaced repetition mane pora jinishgulo 1 din, 3 din, 7 din, 14 din gap diye revise kora. Ei duto method eksonge use korle memory onek strong hoy.", keywords: ["active recall", "spaced repetition", "study", "memory", "revision", "porashona"], language: "Banglish", difficulty: "Beginner", related_questions: ["Active listening mane ki?"] },
+    { id: "HI000001", category: "History", subcategory: "Modern Indian History", question: "When did India gain independence?", answer: "India gained independence from British rule on 15 August 1947. Later, the Constitution of India came into effect on 26 January 1950 (Republic Day).", keywords: ["india", "independence", "1947", "15 august", "republic day", "1950"], language: "English", difficulty: "Beginner", related_questions: ["What are the six Fundamental Rights in the Indian Constitution?"] },
+    { id: "GE000001", category: "Geography", subcategory: "Rivers", question: "Which is the longest river in the world?", answer: "The Nile River in northeastern Africa (approx. 6,650 km) is traditionally listed as the longest river in the world, while the Amazon River carries the largest volume of water.", keywords: ["nile", "amazon", "longest river", "geography", "africa"], language: "English", difficulty: "Beginner", related_questions: ["West Bengal-er rajdhani ki?"] },
+    { id: "EN000001", category: "English Grammar & Vocabulary", subcategory: "Tenses", question: "Present Perfect ar Simple Past-er moddhe parthokko ki?", answer: "Simple Past (e.g., 'I finished my homework yesterday') atite nirdishto somoye shesh howa kaaj bojhay.\nPresent Perfect (e.g., 'I have finished my homework') emon kaaj bojhay jar folafol ekhono bartomane achhe.", keywords: ["tense", "present perfect", "simple past", "grammar", "english"], language: "Banglish", difficulty: "Beginner", related_questions: ["Active recall ar Spaced repetition ki?"] },
+    { id: "HL000001", category: "Health & Human Body", subcategory: "Nutrition & Wellness", question: "Why is drinking enough water important?", answer: "Water helps regulate body temperature, transport nutrients, support digestion, cushion joints, and remove waste. Mild dehydration can cause fatigue, headache, and reduced focus.", keywords: ["water", "hydration", "health", "jol", "body", "dehydration"], language: "English", difficulty: "Beginner", related_questions: ["Active recall ar Spaced repetition ki?"] },
+    { id: "DL000001", category: "Daily Life & Practical Knowledge", subcategory: "Digital Payments", question: "UPI ki ebong eta kivabe kaj kore?", answer: "UPI (Unified Payments Interface) holo Bharater ekta instant bank-to-bank digital payment system (NPCI dwara toiri). Mobile number ba UPI ID diye 24x7 direct bank account theke taka pathano o newa jay.", keywords: ["upi", "digital payment", "npci", "banking", "money transfer"], language: "Banglish", difficulty: "Beginner", related_questions: ["Inflation (mudrasphiti) ki?"] },
+    { id: "RL000001", category: "Reasoning & Logical Thinking", subcategory: "Number Series", question: "Complete the series: 2, 6, 12, 20, 30, ?", answer: "The answer is 42.\nDifferences are +4, +6, +8, +10, so next is +12 → 30 + 12 = 42. Formula: n×(n+1).", keywords: ["series", "reasoning", "pattern", "logic", "puzzle", "number"], language: "English", difficulty: "Beginner", related_questions: ["Quadratic formula ki?"] },
+    { id: "EV000001", category: "Environment & Ecology", subcategory: "Climate Change", question: "Greenhouse effect ki?", answer: "Atmosphere-e thaka gas (CO2, methane, water vapour) prithibi theke fire jawa tap atke rakhe. Ei prokriyake Greenhouse Effect bole. Beshi greenhouse gas global warming ghotay.", keywords: ["greenhouse", "global warming", "co2", "climate change", "environment"], language: "Banglish", difficulty: "Beginner", related_questions: ["Photosynthesis ki?"] },
+    { id: "SP000001", category: "Space & Astronomy", subcategory: "Solar System", question: "Which planet is known as the Red Planet?", answer: "Mars is known as the Red Planet because its surface soil contains a large amount of iron oxide (rust), giving it a reddish appearance.", keywords: ["mars", "red planet", "solar system", "space", "mangal"], language: "English", difficulty: "Beginner", related_questions: ["Greenhouse effect ki?"] },
+    { id: "SS000001", category: "Social Science & Civics", subcategory: "Indian Constitution", question: "What are the six Fundamental Rights in the Indian Constitution?", answer: "1. Right to Equality\n2. Right to Freedom\n3. Right against Exploitation\n4. Right to Freedom of Religion\n5. Cultural and Educational Rights\n6. Right to Constitutional Remedies", keywords: ["fundamental rights", "constitution", "civics", "india", "democracy"], language: "English", difficulty: "Intermediate", related_questions: ["When did India gain independence?"] },
+    { id: "CR000001", category: "Communication & Relationships", subcategory: "Listening Skills", question: "Active listening mane ki?", answer: "Active listening mane sudhu onner kotha shona noy — monojog diye shona, majhe badha na dewa, dorkar hole proshno kora, ar ja bujhle seta chhoto kore confirm kora.", keywords: ["active listening", "communication", "relationship", "conversation", "shona"], language: "Banglish", difficulty: "Beginner", related_questions: ["Active recall ar Spaced repetition ki?"] },
+    { id: "FE000001", category: "Finance & Economics", subcategory: "Basic Economics", question: "Inflation (mudrasphiti) ki?", answer: "Somoyer songe jinishpotrer dam bere gele ar takar kroyokhomota kome gele take Inflation ba mudrasphiti bole. Jemon 100 takay age ja pawa jeto, ekhon seta 110 taka lagle dam 10% bereche.", keywords: ["inflation", "mudrasphiti", "economics", "price", "money", "finance"], language: "Banglish", difficulty: "Beginner", related_questions: ["UPI ki ebong eta kivabe kaj kore?"] }
+  ];
+
+  const SYNONYMS = {
+    saloksonslesh: "photosynthesis",
+    "সালোকসংশ্লেষ": "photosynthesis",
+    rajdhani: "capital",
+    "রাজধানী": "capital",
+    mudrasphiti: "inflation",
+    britto: "circle",
+    kshetrophol: "area",
+    tapmatra: "temperature",
+    tap: "heat",
+    gotisutra: "laws of motion",
+    dhighat: "quadratic",
+    jol: "water",
+    porashona: "study",
+    "পড়াশোনা": "study",
+    ki: "what",
+    "কী": "what",
+    kivabe: "how",
+    keno: "why",
+    parthokko: "difference"
+  };
+
+  let knowledgeDB = [];
+  let chats = [];
+  let activeChatId = null;
+  let renameTargetId = null;
+  let userProfile = { name: '' };
+  let hybridConfig = { mode: 'hybrid', apiKey: '', model: 'auto', resolvedModel: '' };
+  let longTermMemories = [];
+  let liveMuted = false;
+
+  function loadStorage() {
+    let customKB = [];
+    try {
+      const savedKB = localStorage.getItem(STORAGE_KB);
+      if (savedKB) customKB = JSON.parse(savedKB) || [];
+    } catch (e) {}
+    const map = new Map();
+    [...SEED_KB, ...customKB].forEach(r => { if (r && r.id) map.set(r.id, r); });
+    knowledgeDB = Array.from(map.values());
+
+    try {
+      const savedChats = localStorage.getItem(STORAGE_CHATS);
+      chats = savedChats ? (JSON.parse(savedChats) || []) : [];
+    } catch (e) {
+      chats = [];
+    }
+
+    try {
+      const savedProf = localStorage.getItem(STORAGE_PROFILE);
+      if (savedProf) userProfile = JSON.parse(savedProf) || { name: "" };
+    } catch (e) {}
+    try {
+      const savedHyb = localStorage.getItem(STORAGE_HYBRID);
+      if (savedHyb) hybridConfig = Object.assign({ mode: "hybrid", apiKey: "", model: "auto", resolvedModel: "" }, JSON.parse(savedHyb) || {});
+    } catch (e) {}
+    try {
+      const savedMem = localStorage.getItem(STORAGE_MEMORY);
+      if (savedMem) longTermMemories = JSON.parse(savedMem) || [];
+    } catch (e) {}
+
+    if (chats.length === 0) {
+      createNewChat(false);
+    } else {
+      activeChatId = chats[0].id;
+    }
+  }
+
+  function saveChats() {
+    try { localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats)); } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2300);
+  }
+
+  function detectLanguage(text, fallbackLang) {
+    if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
+    const hints = [
+      "ki", "korchis", "korcho", "korso", "korbi", "korbo", "koro", "kemon", "kmn",
+      "acho", "achis", "achho", "aso", "porchi", "porashona", "porbo", "porikkha",
+      "keno", "kno", "kano", "kivabe", "bhalo", "valo", "vlo", "tomar", "tor", "tumar", "apnar",
+      "tumi", "tui", "apni", "ami", "amar", "er", "holo", "hobe", "ache", "achhe", "ase",
+      "kotha", "kothay", "kothai", "bolo", "bol", "bolto", "vai", "bhai", "dada", "bondhu",
+      "nam", "naam", "namta", "jano", "jeno", "thakis", "thako", "bari", "boyosh", "boyos",
+      "koto", "kto", "kheyechis", "kheyecho", "khecho", "khabi", "khawa", "khabar", "khida",
+      "vul", "bhul", "uttor", "dichis", "diccho", "lyad", "lagche", "khelbi", "khelbo",
+      "mon", "nei", "kharap", "kosto", "dukho", "khushi", "darun", "shera", "jhakkas",
+      "ekta", "aro", "aaj", "kaal", "din", "rat", "baje", "somoy", "gaan", "boi", "ghum",
+      "ghumo", "ghumabo", "dhonnobad", "maaf", "choli", "aschi", "tata", "re", "toh", "naki",
+      "parchi", "parbo", "bujhlam", "tarpor", "achha", "thik", "sotti", "biryani", "fuchka"
+    ];
+    const words = normalizeText(text).split(" ").filter(Boolean);
+    if (words.some(w => hints.includes(w))) return "Banglish";
+    if (words.length <= 2 && fallbackLang === "Banglish") return "Banglish";
+    return "English";
+  }
+
+  const BANGLISH_MAP = {
+    nam: "naam", namta: "naam", name: "naam",
+    tor: "tomar", tumar: "tomar", apnar: "tomar", tmr: "tomar",
+    tui: "tumi", apni: "tumi", tmi: "tumi",
+    vai: "bhai", bro: "bhai", dada: "bhai",
+    valo: "bhalo", vlo: "bhalo", bhaloo: "bhalo",
+    kmn: "kemon", kmon: "kemon",
+    korchos: "korchis", korcho: "korchis", korso: "korchis", korchen: "korchis", krsis: "korchis", krcho: "korchis", korchish: "korchis",
+    achis: "acho", achhis: "acho", achho: "acho", aso: "acho", achen: "acho", asis: "acho",
+    kheyechis: "kheyecho", khecho: "kheyecho", kheso: "kheyecho", khaicho: "kheyecho", khabi: "khawa",
+    kothai: "kothay", kothae: "kothay",
+    thakis: "thako", thakish: "thako", thaken: "thako",
+    boyos: "boyosh", age: "boyosh", kto: "koto",
+    jano: "jeno", kno: "keno", kn: "keno", kano: "keno", keno: "keno", bar: "baar", abar: "abar", korona: "koro na", korina: "kori na", bolcho: "bolchis", bolchish: "bolchis",
+    vul: "bhul", vhul: "bhul",
+    bolto: "bolo", bol: "bolo", bl: "bolo",
+    banieche: "baniyeche", banalo: "baniyeche", banayche: "baniyeche",
+    khrap: "kharap", koshto: "kosto", dukkho: "dukho",
+    valobashi: "bhalobashi", lyadh: "lyad",
+    porcho: "porchi", porchis: "porchi", porso: "porchi",
+    kichu: "kichhu", kisu: "kichhu", kichuina: "kichui",
+    nki: "naki", ache: "achhe", ase: "achhe"
+  };
+
+  function normalizeText(str) {
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[?.,!;:"'()\[\]{}\-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function canonicalizeBanglish(str) {
+    return normalizeText(str)
+      .split(" ")
+      .filter(Boolean)
+      .map(w => BANGLISH_MAP[w] || w)
+      .join(" ");
+  }
+
+  const STOPWORDS = new Set([
+    "a", "an", "the", "is", "are", "am", "was", "were", "be", "of", "in", "on", "to", "for", "with", "and", "or", "do", "does", "did", "you", "your", "me", "my", "i",
+    "what", "why", "how", "who", "which", "when", "where",
+    "ki", "keno", "kivabe", "bole", "bolo", "bol", "amar", "tomar", "ami", "tumi", "er", "ke", "k", "te", "ta", "ti", "ekta", "akta", "koro", "kore", "korbo", "holo", "hoy", "hobe", "ache", "achhe", "ar", "ebong", "ba", "na", "ajke", "aaj", "sonabo", "shonabo", "dao", "de", "moddhe", "bisoye", "jeno"
+  ]);
+
+  function tokenize(str) {
+    return canonicalizeBanglish(str)
+      .split(" ")
+      .filter(Boolean)
+      .map(t => SYNONYMS[t] || t)
+      .filter(t => t.length > 1 && !STOPWORDS.has(t));
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+    for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  function hasAny(words, list) {
+    return list.some(target => {
+      if (words.includes(target)) return true;
+      if (target.length >= 7) {
+        return words.some(w => Math.abs(w.length - target.length) <= 1 && levenshtein(w, target) <= 1);
+      }
+      return false;
+    });
+  }
+
+  function getActiveChat() {
+    return chats.find(c => c.id === activeChatId) || chats[0];
+  }
+
+  function formatTime(ts) {
+    try {
+      return new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
+
+  function createNewChat(switchAndRender = true) {
+    const now = Date.now();
+    const chat = {
+      id: "chat_" + now + "_" + Math.floor(Math.random() * 1000),
+      title: "Notun Chat",
+      createdAt: now,
+      updatedAt: now,
+      context: { state: "", subject: "" },
+      messages: [
+        {
+          role: "ai",
+          text: "Hey! Ami Sonu AI — tomar 100% offline, text-only assistant.\nBangla, English, ba Banglish-e jiggesh koro (jemon: 'Photosynthesis ki?', 'Ki korchis?', ba 'Raoult's Law ki?').",
+          ts: now,
+          meta: "Ready • Offline Engine"
+        }
+      ]
+    };
+    chats.unshift(chat);
+    activeChatId = chat.id;
+    saveChats();
+    if (switchAndRender) {
+      renderAll();
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("messageInput").focus();
+    }
+  }
+
+
+  function createLiveChat() {
+    const now = Date.now();
+    const timeStr = formatTime(now);
+    const chat = {
+      id: "chat_live_" + now + "_" + Math.floor(Math.random() * 1000),
+      title: timeStr ? `Live Chat (${timeStr})` : "Live Chat",
+      createdAt: now,
+      updatedAt: now,
+      context: { state: "", subject: "" },
+      messages: []
+    };
+    chats.unshift(chat);
+    activeChatId = chat.id;
+    saveChats();
+    renderAll();
+    document.getElementById("sidebar").classList.remove("open");
+    return chat;
+  }
+
+  function bm25Search(query, contextTopic) {
+    const normQ = normalizeText(query);
+    const fullQuery = contextTopic ? query + " " + contextTopic : query;
+    const qTokens = tokenize(fullQuery);
+    if (!knowledgeDB.length || !qTokens.length) return null;
+
+    const docs = knowledgeDB.map(rec => tokenize([rec.question, ...(rec.keywords || []), rec.subcategory || "", rec.category || ""].join(" ")));
+    const avgLen = docs.reduce((s, d) => s + d.length, 0) / docs.length || 1;
+    const df = {};
+    docs.forEach(toks => {
+      new Set(toks).forEach(t => { df[t] = (df[t] || 0) + 1; });
+    });
+    const N = knowledgeDB.length;
+    const k1 = 1.5, b = 0.75;
+
+    let bestIdx = -1, bestScore = 0;
+    for (let i = 0; i < knowledgeDB.length; i++) {
+      const rec = knowledgeDB[i];
+      if (normalizeText(rec.question) === normQ) {
+        return { record: rec, score: 100, confidence: 100 };
+      }
+      const toks = docs[i];
+      const tf = {};
+      toks.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+      let score = 0;
+      qTokens.forEach(qt => {
+        const f = tf[qt] || 0;
+        if (f > 0) {
+          const idf = Math.log((N - (df[qt] || 0) + 0.5) / ((df[qt] || 0) + 0.5) + 1);
+          score += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * toks.length / avgLen));
+        }
+      });
+      if (score > bestScore) { bestScore = score; bestIdx = i; }
+    }
+    if (bestIdx >= 0 && bestScore > 1.35) {
+      const conf = Math.min(99, Math.round((bestScore / 4.8) * 100));
+      return { record: knowledgeDB[bestIdx], score: bestScore, confidence: Math.max(42, conf) };
+    }
+    return null;
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function fillTemplate(str, rawName) {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const dateStr = now.toLocaleDateString([], { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+    const nameSuffix = userProfile.name ? ", " + userProfile.name : "";
+    return str
+      .replace(/\{name\}/g, nameSuffix)
+      .replace(/\{rawName\}/g, rawName || userProfile.name || "bondhu")
+      .replace(/\{time\}/g, timeStr)
+      .replace(/\{date\}/g, dateStr);
+  }
+
+  function saveProfile() {
+    try { localStorage.setItem(STORAGE_PROFILE, JSON.stringify(userProfile)); } catch (e) {}
+  }
+
+  function generateReply(userText, chat) {
+    // High-priority Creator Identity check (100% Offline + Fallback)
+    const creatorCheck = String(userText || "").toLowerCase();
+    if (/(who\s*(made|created|built|invented|developed|owns?)\s*(you|sonu)|your\s*(creator|inventor|developer|owner|founder|maker|boss)|creator\s*of\s*sonu|sounak\s*ghosh|toke\s*ke\s*(baniyeche|banalo|toiri|create)|tomake\s*ke\s*(baniyeche|banalo)|ke\s*(baniyeche|banalo|toiri\s*koreche)|tor\s*(creator|inventor|malik|owner|dada|sir)|tomar\s*(creator|inventor|malik|owner|maker)|তোমাকে\s*কে\s*বানিয়েছে|তোকে\s*কে\s*বানিয়েছে|কে\s*বানিয়েছে|তোমার\s*স্রষ্টা|সৌনক\s*ঘোষ|किसने\s*बनाया|तुम्हारा\s*निर्माता|सौनक\s*घोष)/i.test(creatorCheck)) {
+      const langC = detectLanguage(userText, chat && chat.lastLang);
+      let txt;
+      if (langC === "Bengali") {
+        txt = "আমাকে তৈরি ও উদ্ভাবন করেছেন Sir Sounak Ghosh (সৌনক ঘোষ)। তিনি Sonu AI-এর স্রষ্টা ও ডেভেলপার — এমন একটি AI পার্সোনাল অ্যাসিস্ট্যান্ট যা প্রযুক্তিকে আরও সহজ, বুদ্ধিমান এবং সবার উপযোগী করে তোলে।\n\nSir Sounak Ghosh গণিত (Mathematics), কম্পিউটার সায়েন্স, আর্টিফিশিয়াল ইন্টেলিজেন্স এবং আধুনিক প্রযুক্তির প্রতি ভীষণ অনুরাগী। তাঁর লক্ষ্য হলো এমন স্মার্ট AI তৈরি করা যা মানুষের সাথে স্বাভাবিকভাবে কথা বলতে পারে, সমস্যা সমাধান করতে পারে এবং প্রতিদিনের কাজ সহজ করে।\n\nVision: Building smarter technology for a better future.";
+      } else if (langC === "English") {
+        txt = "I was created and invented by Sir Sounak Ghosh (সৌনক ঘোষ).\n\nSir Sounak Ghosh (সৌনক ঘোষ) is the creator and developer of Sonu AI, an AI-powered personal assistant designed to make technology more accessible, intelligent, and user-friendly. He is passionate about Mathematics, Computer Science, Artificial Intelligence, and modern technology. His vision is to build smart AI systems that can communicate naturally, understand people, solve problems, and make everyday tasks easier.\n\nVision: Building smarter technology for a better future.";
+      } else {
+        txt = "Amake toiri o invent korechen Sir Sounak Ghosh (সৌনক ঘোষ)!\n\nSir Sounak Ghosh holen Sonu AI-er creator ar developer — emon ekta AI-powered personal assistant ja technology-ke aro accessible, intelligent, ar user-friendly kore tole. Uni Mathematics, Computer Science, Artificial Intelligence, ar modern technology-r proti darun passionate. Or vision holo emon smart AI systems toiri kora ja naturally kotha bolte pare, manus ke bujhte pare, problem solve korte pare, ar protidiner kaj sohoj kore.\n\nVision: Building smarter technology for a better future.";
+      }
+      return { text: txt, meta: "Creator Identity • Offline Engine", related: [] };
+    }
+
+    const lang = detectLanguage(userText, chat.lastLang);
+    chat.lastLang = lang;
+    const norm = normalizeText(userText);
+    const canon = canonicalizeBanglish(userText);
+    const words = canon.split(" ").filter(Boolean);
+    const ctx = chat.context || { state: "", subject: "", lastAnswer: "" };
+    chat.context = ctx;
+
+    // 0. If waiting for user's name after Sonu asked "Tomar naam ki?"
+    if (ctx.state === "awaiting_user_name" && words.length >= 1 && words.length <= 3 && !userText.includes("?")) {
+      const cleaned = userText.replace(/^(amar naam|my name is|ami|আমি|আমার নাম)\s+/i, "").trim();
+      if (cleaned.length >= 2 && cleaned.length <= 24 && !/^(ki|no|na|bolo|kemon|hi|hello)$/i.test(cleaned)) {
+        userProfile.name = cleaned;
+        saveProfile();
+        ctx.state = "";
+        return {
+          text: lang === "Bengali"
+            ? `দারুণ নাম, ${cleaned}! মনে রাখলাম। বলো ${cleaned}, আজ কী নিয়ে কথা বলবো?`
+            : (lang === "English"
+              ? `Nice to meet you, ${cleaned}! I'll remember that. What would you like to chat about today?`
+              : `Darun naam, ${cleaned}! Mone rakhlam. Bolo ${cleaned}, aaj ki niye adda debo?`),
+          meta: `3. Asking Names • Saved: ${cleaned}`,
+          related: ["Ki korchis?", "Ekta joke bolo", "Porashona korchi"]
+        };
+      }
+      ctx.state = "";
+    }
+
+    // 1. Explicit name introduction ("amar naam Riya" / "my name is Rahul")
+    const nameMatch = userText.match(/(?:amar naam|amar nam|my name is|call me|amake dako|আমার নাম)\s+([a-zA-Z\u0980-\u09FF]{2,24})/i);
+    if (nameMatch) {
+      const captured = nameMatch[1].trim();
+      userProfile.name = captured;
+      saveProfile();
+      ctx.state = "";
+      const pack = CONVERSATION_PACK.find(p => p.id === "CONV03");
+      const list = lang === "Bengali" ? pack.bn : (lang === "English" ? pack.en : pack.banglish);
+      return {
+        text: fillTemplate(pickRandom(list), captured),
+        meta: `3. Asking Names • Saved: ${captured}`,
+        related: ["Ki korchis?", "Ekta joke bolo", "Porashona korchi"]
+      };
+    }
+
+    // 2. Smart Semantic Rules for Natural Informal Banglish/Bangla/English
+    // 2a. Asking AI's name: "Tor nam ta ki jano", "tomar naam ki", "what's your name", "tumi ke"
+    if (
+      (hasAny(words, ["naam", "নাম"]) && hasAny(words, ["tomar", "your", "ki", "কী", "jeno", "bolo", "what"])) ||
+      (hasAny(words, ["tumi", "who"]) && hasAny(words, ["ke", "কে", "you"]) && words.length <= 5) ||
+      canon.includes("tomar naam") || canon.includes("your naam")
+    ) {
+      if (!hasAny(words, ["amar", "my", "আমার"])) {
+        ctx.state = userProfile.name ? "" : "awaiting_user_name";
+        const askBack = userProfile.name ? `Tumi toh ${userProfile.name}, tai na?` : "Tomar naam ki?";
+        return {
+          text: lang === "Bengali"
+            ? `আমার নাম সনু এআই (Sonu AI)! আমি তোমার ১০০% অফলাইন বন্ধু ও অ্যাসিস্ট্যান্ট। ${userProfile.name ? userProfile.name + ", কেমন আছো?" : "তোমার নাম কী?"}`
+            : (lang === "English"
+              ? `My name is Sonu AI — your 100% offline personal assistant! ${userProfile.name ? "How's it going, " + userProfile.name + "?" : "What's your name?"}`
+              : `Amar naam Sonu AI! Ami tomar 100% offline text friend ar assistant. ${askBack}`),
+          meta: `2. Introductions • ${lang}`,
+          related: userProfile.name ? ["Ki korchis?", "Ekta joke bolo", "Tumi kothay thako?"] : ["Amar naam Rahul", "Ki korchis?", "Tumi kothay thako?"]
+        };
+      }
+    }
+
+    // 2b. Asking who created Sonu AI
+    if (hasAny(words, ["baniyeche", "created", "made", "creator", "owner", "malik", "toiri"]) && hasAny(words, ["tomake", "you", "sonu", "app", "ke", "who"])) {
+      return {
+        text: lang === "Bengali"
+          ? "আমাকে তৈরি করা হয়েছে তোমার অফলাইন পার্সোনাল এআই অ্যাসিস্ট্যান্ট হিসেবে—যাতে ইন্টারনেট ছাড়াই বাংলা, ইংরেজি আর বাংলিশে কথা বলা আর শেখা যায়!"
+          : (lang === "English"
+            ? "I was built to be your offline-first personal AI assistant so you can chat and learn in Bengali, English, and Banglish without internet!"
+            : "Amake toiri kora hoyeche tomar offline personal AI assistant hishebe—jate internet chharai Bangla, English ar Banglish-e adda ar porashona dutoi kora jay!"),
+        meta: `2. Introductions • ${lang}`
+      };
+    }
+
+    // 2c. Asking where AI lives / comes from
+    if (hasAny(words, ["kothay", "where", "bari", "from"]) && hasAny(words, ["thako", "live", "tomar", "you"])) {
+      return {
+        text: lang === "Bengali"
+          ? "আমি তোমার ফোনের ভেতরেই থাকি (১০০% অফলাইন)! তোমার বাড়ি কোথায়?"
+          : (lang === "English"
+            ? "I live right inside your device, 100% offline! Where are you from?"
+            : "Ami toh tomar device-er bhetorei thaki (100% offline)! Tomar bari kothay vai?"),
+        meta: `24. Asking Questions • ${lang}`
+      };
+    }
+
+    // 2d. Asking AI's age
+    if (hasAny(words, ["boyosh", "old"]) && hasAny(words, ["koto", "how", "tomar", "your"])) {
+      return {
+        text: lang === "Bengali"
+          ? "আমি একদম নতুন ভার্সন ১.০! তাই বয়স হিসেবে একদম ইয়াং, কিন্তু মগজে অনেক তথ্য জমা আছে!"
+          : (lang === "English"
+            ? "I'm Version 1.0—brand new in age, but packed with knowledge!"
+            : "Ami ekdom fresh Version 1.0! Boyoshe chhoto holeo mathay onek kotha ar knowledge joma achhe! 😄"),
+        meta: `24. Asking Questions • ${lang}`
+      };
+    }
+
+    // 2d-extra. Meta-conversation: "Guess koro na kano", "Offline keno", "Repeat korcho keno"
+    if (hasAny(words, ["guess", "andaj", "onuman", "বানিয়ে"]) || (canon.includes("guess") && hasAny(words, ["keno", "why", "na"]))) {
+      return {
+        text: lang === "Bengali"
+          ? "কারণ আন্দাজে ভুল তথ্য দিলে তোমারই ক্ষতি হবে! আমি ১০০% অফলাইন অ্যাসিস্ট্যান্ট—তাই আমার ডেটাবেসে যা নিশ্চিতভাবে আছে সেটাই বলি, আর না জানলে সোজা স্বীকার করি।"
+          : (lang === "English"
+            ? "Because guessing could give you wrong or made-up info! Since I'm 100% offline, I only share verified answers from my local database and tell you honestly when I don't know."
+            : "Karon andaje bhul-bhal ba banano uttor dile tomar-i khoti hobe vai! Ami 100% offline thaki, tai amar database-e ja verified achhe sudhu setai boli, ar na janle soja bole di."),
+        meta: `Meta • Honest AI (${lang})`,
+        related: ["Tumi ki offline?", "Tor nam ta ki?", "Photosynthesis ki?", "Ekta joke bolo"]
+      };
+    }
+
+    if (hasAny(words, ["repeat", "eki", "barbar"]) || (canon.includes("baar") && hasAny(words, ["bolchis", "bolcho", "kotha"]))) {
+      return {
+        text: lang === "Bengali"
+          ? "সরি! একই কথা বারবার বলে ফেললাম। চলো টপিক বদলাই—তুমি কী নিয়ে কথা বলতে চাও বলো (পড়াশোনা, জোকস, গেম, নাকি সাধারণ আড্ডা)?"
+          : (lang === "English"
+            ? "My bad—I didn't mean to sound like a broken record! Let's switch it up: want a joke, a study topic, or casual chat?"
+            : "Sorry vai, eki kotha bar bar bole fellam! Cholo topic change kori—ki niye kotha bolbe bolo: porashona, joke, gaming, naki normal adda?"),
+        meta: `Meta • Conversation (${lang})`,
+        related: ["Ekta joke bolo", "Free fire khelbi?", "Porashona korchi", "Raoult's Law ki?"]
+      };
+    }
+
+    if (hasAny(words, ["offline", "internet", "net", "database"]) && hasAny(words, ["tumi", "you", "keno", "why", "kivabe", "how", "koto", "cholo", "work"])) {
+      return {
+        text: lang === "Bengali"
+          ? `আমি সম্পূর্ণ অফলাইন—কোনো ইন্টারনেট বা ভয়েস ছাড়াই চলি! এই মুহূর্তে আমার লোকাল ডেটাবেসে ${knowledgeDB.length}টি Q&A আর ৩২টি কথোপকথন প্যাক লোড আছে।`
+          : (lang === "English"
+            ? `I'm 100% offline and text-only—no internet needed! Right now I have ${knowledgeDB.length} knowledge Q&As and 32 conversation packs loaded locally.`
+            : `Ami 100% offline ar text-only—kono internet chharai choli! Ekhon amar local database-e ${knowledgeDB.length}ta Q&A ar 32ta conversation pack load kora achhe. Settings & DB theke aro JSON batch add korte paro!`),
+        meta: `Meta • Offline Engine (${lang})`,
+        related: ["BM25 search algorithm ki?", "Photosynthesis ki?", "Ekta joke bolo"]
+      };
+    }
+
+    // Short reactive follow-ups ("kano?", "mane?", "ki bolle?", "tai?")
+    if (words.length <= 2 && hasAny(words, ["keno", "why", "mane", "tai", "sotti"])) {
+      return {
+        text: lang === "Bengali"
+          ? "আগের কথাটার ব্যাপারে জানতে চাইছো? আরেকটু খুলে বললে আমি ঠিকঠাক উত্তর দিতে পারবো!"
+          : (lang === "English"
+            ? "Asking about what I just said? Give me a little more context and I'll explain clearly!"
+            : "Ager kothatar byapare jiggesh korcho? Ektu khule bolo ki bujhte chaicho, ami sohoj kore bole dicchi!"),
+        meta: `21. Follow-up • ${lang}`,
+        related: ["Guess koro na kano?", "Ekta joke bolo", "Porashona korchi"]
+      };
+    }
+
+    // 2e. Good Morning / Good Night / Afternoon / Evening
+    if (/\b(good morning|gm|shuprobhat|সুপ্রভাত)\b/.test(norm)) {
+      const nameSuffix = userProfile.name ? " " + userProfile.name : "";
+      return {
+        text: lang === "Bengali" ? `সুপ্রভাত${nameSuffix}! আজকের দিনটা দারুণ কাটুক। কী প্ল্যান আজকের?` : (lang === "English" ? `Good morning${nameSuffix}! Hope you have an awesome day ahead. What's the plan today?` : `Shuprobhat${nameSuffix}! Aajker dinta darun katuk. Aajker ki plan?`),
+        meta: `6. Good Morning • ${lang}`,
+        related: ["Porashona korchi", "Aajker routine suggest koro", "Ekta joke bolo"]
+      };
+    }
+    if (/\b(good night|gn|shubho ratri|শুভ রাত্রি|ghumabo|ঘুমাবো)\b/.test(norm)) {
+      const nameSuffix = userProfile.name ? " " + userProfile.name : "";
+      return {
+        text: lang === "Bengali" ? `শুভ রাত্রি${nameSuffix}! ভালো করে ঘুমাও, কাল আবার কথা হবে।` : (lang === "English" ? `Good night${nameSuffix}! Sleep well and recharge.` : `Shubho ratri${nameSuffix}! Bhalo kore ghumao, kaal abar kotha hobe!`),
+        meta: `6. Good Night • ${lang}`
+      };
+    }
+    if (/\b(good evening|shuvo sandhya|শুভ সন্ধ্যা|good afternoon)\b/.test(norm)) {
+      const nameSuffix = userProfile.name ? " " + userProfile.name : "";
+      return {
+        text: lang === "Bengali" ? `শুভ সন্ধ্যা${nameSuffix}! চা-কফি হলো? বিকেলটা কেমন কাটলো?` : (lang === "English" ? `Good evening${nameSuffix}! How has your day been so far?` : `Shuvo sandhya${nameSuffix}! Cha-coffee holo? Bikelta kemon katche?`),
+        meta: `6. Greetings & Time • ${lang}`
+      };
+    }
+
+    // 3. Multi-turn study & hobby context
+    if (ctx.state === "awaiting_subject") {
+      if (canon.includes("chemistry")) {
+        ctx.state = "awaiting_chapter";
+        ctx.subject = "Chemistry";
+        return {
+          text: lang === "Bengali" ? "ওহ, Chemistry! এখন কোন chapter চলছে?" : (lang === "English" ? "Oh, Chemistry! Which chapter are you working on?" : "Oh, Chemistry! Kon chapter cholche ekhon?"),
+          meta: "Context: Chemistry",
+          related: ["Solution", "Raoult's Law ki?", "What are colligative properties?"]
+        };
+      }
+      if (canon.includes("physics") || canon.includes("math") || canon.includes("biology") || canon.includes("computer") || canon.includes("english") || canon.includes("history")) {
+        const subj = canon.includes("physics") ? "Physics" : canon.includes("math") ? "Mathematics" : canon.includes("biology") ? "Biology" : canon.includes("computer") ? "Computer Science" : canon.includes("english") ? "English" : "History";
+        ctx.state = "awaiting_chapter";
+        ctx.subject = subj;
+        return {
+          text: `Nice! ${subj} porcho! Kon chapter ba topic-e kono doubt achhe?`,
+          meta: `Context: ${subj}`,
+          related: subj === "Physics" ? ["Newton's three laws of motion ki ki?", "What is Ohm's Law?"] : subj === "Mathematics" ? ["Quadratic formula ki?"] : subj === "Biology" ? ["Photosynthesis ki?", "Mitochondria-ke powerhouse of the cell keno bole?"] : ["Stack ar Queue-er moddhe parthokko ki?", "Active recall ar Spaced repetition ki?"]
+        };
+      }
+    }
+
+    if (ctx.state === "awaiting_chapter" && ctx.subject === "Chemistry" && canon.includes("solution")) {
+      ctx.state = "";
+      return {
+        text: "Nice! Solution chapter e vapour pressure, Raoult's law ar colligative properties bhalo kore practice koro. Chaile ekhon ei topic-er proshno jiggesh korte paro!",
+        meta: "Context: Chemistry • Solution",
+        related: ["Raoult's Law ki?", "What are colligative properties?"]
+      };
+    }
+
+    if (ctx.state === "awaiting_hobby_detail") {
+      ctx.state = "";
+      return {
+        text: lang === "Bengali"
+          ? `"${userText}" — বাহ, দারুণ পছন্দ! অবসর সময়ে এটা করলে মনটা বেশ ফ্রেশ থাকে। কত দিন ধরে এটা করছো?`
+          : (lang === "English"
+            ? `"${userText}" — awesome choice! That's a great way to unwind. How long have you been into it?`
+            : `"${userText}" — darun choice toh! Free time-e eta korle mon khub fresh thake. Koto din dhore eta korcho?`),
+        meta: `Context: Hobby • ${lang}`,
+        related: ["Ekta joke bolo", "Bored ki kori?", "Porashona korchi"]
+      };
+    }
+
+    // 4. Knowledge base check for clear factual/study questions
+    const looksLikeQuestion = /\b(what|why|how|which|when|who|ki|keno|kivabe|parthokko|formula|law|capital|define|explain|কী|কেন|কীভাবে)\b/.test(canon) || userText.includes("?");
+    const kbHit = bm25Search(userText, '');
+    if (kbHit && (kbHit.confidence >= 74 || (looksLikeQuestion && kbHit.confidence >= 56))) {
+      const r = kbHit.record;
+      ctx.state = "";
+      ctx.subject = r.category;
+      ctx.lastAnswer = r.question;
+      return {
+        text: r.answer,
+        meta: `${r.category} • ${r.difficulty || "General"} • ${kbHit.confidence}% match`,
+        related: r.related_questions || []
+      };
+    }
+
+    // 5. Match across all 32 curated conversation packs (canonicalized + fuzzy)
+    for (let i = 0; i < CONVERSATION_PACK.length; i++) {
+      const pack = CONVERSATION_PACK[i];
+      if (pack.id === "CONV03" || pack.id === "CONV06") continue;
+      const matched = pack.triggers.some(tr => {
+        const nt = canonicalizeBanglish(tr);
+        if (!nt) return false;
+        if (nt.length <= 3) return canon === nt || canon.startsWith(nt + " ") || canon.endsWith(" " + nt) || canon.includes(" " + nt + " ");
+        if (canon.includes(nt) || norm.includes(normalizeText(tr))) return true;
+        if (!nt.includes(" ") && nt.length >= 7) return hasAny(words, [nt]);
+        return false;
+      });
+      if (matched) {
+        if (pack.id === "CONV12") ctx.state = "awaiting_subject";
+        else if (pack.id === "CONV11") ctx.state = "awaiting_hobby_detail";
+        const pool = lang === "Bengali" ? pack.bn : (lang === "English" ? pack.en : pack.banglish);
+        const relatedMap = {
+          CONV01: ["Ki korchis?", "Tor nam ta ki?", "Ekta joke bolo", "Porashona korchi"],
+          CONV04: ["Ki korchis?", "Mon bhalo nei", "Khub khushi lagche"],
+          CONV05: ["Porashona korchi", "Bore hocchi", "Gaan shunchi", "Biryani khabi?"],
+          CONV09: ["Arekta joke bolo", "Tumi ki manush?", "Ki korchis?"],
+          CONV12: ["Chemistry", "Physics", "Mathematics", "Biology"],
+          CONV17: ["Ekta joke bolo", "Ki korle bhalo hoy?", "Porashona niye tension"],
+          CONV26: ["Ekta joke bolo", "Ki korchis?", "Bore hocchi"],
+          CONV28: ["Tor nam ta ki?", "Photosynthesis ki?", "Ekta joke bolo"]
+        };
+        return {
+          text: fillTemplate(pickRandom(pool)),
+          meta: `${pack.category} • ${lang}`,
+          related: relatedMap[pack.id] || []
+        };
+      }
+    }
+
+    // 6. Secondary KB fallback for softer matches
+    if (kbHit) {
+      const r = kbHit.record;
+      ctx.state = "";
+      ctx.subject = r.category;
+      return {
+        text: r.answer,
+        meta: `${r.category} • ${r.difficulty || "General"} • ${kbHit.confidence}% match`,
+        related: r.related_questions || []
+      };
+    }
+
+    // 7. Natural, rotating non-repeating fallback
+    const fbIdx = (ctx.fallbackCount || 0);
+    ctx.fallbackCount = fbIdx + 1;
+    const isQ = looksLikeQuestion || userText.includes("?");
+    const bnPool = isQ
+      ? [
+          "এই প্রশ্নটার নিশ্চিত উত্তর এখনো আমার অফলাইন ডেটাবেসে নেই। একটু অন্যভাবে লিখে জিজ্ঞেস করবে?",
+          "হুম, এটা আমার বর্তমান অফলাইন নলেজ বেসে পাচ্ছি না—চাইলে Settings & DB থেকে নতুন JSON ব্যাচ ইম্পোর্ট করতে পারো!",
+          "এটার সঠিক তথ্য আমার কাছে এখন নেই, তাই ভুল কিছু বলছি না। অন্য কোনো টপিক বা পড়াশোনার প্রশ্ন জিজ্ঞেস করো!"
+        ]
+      : [
+          "আচ্ছা, ইন্টারেস্টিং! এটা নিয়ে আরও একটু বলো তো?",
+          "হুম, বুঝতে পারলাম! তারপর কী হলো বা কী ভাবছো এটা নিয়ে?",
+          "বেশ বললে! চাইলে আমরা এটা নিয়ে আরও আড্ডা দিতে পারি, বা কোনো পড়াশোনার প্রশ্ন করতে পারো।"
+        ];
+    const enPool = isQ
+      ? [
+          "I don't have a verified answer for that in my local offline database yet. Try rephrasing, or ask me another topic!",
+          "Hmm, that one isn't in my offline knowledge pack yet—you can also import extra JSON batches in Settings & DB.",
+          "I'm not certain about that one offline, so I won't make it up. Want to try another question or chat?"
+        ]
+      : [
+          "Interesting! Tell me a bit more about that.",
+          "Gotcha! What else is on your mind?",
+          "Sounds cool! Want to keep chatting about it, hear a joke, or revise a study topic?"
+        ];
+    const bgPool = isQ
+      ? [
+          "Ei proshnotar pakka uttor ekhono amar offline database-e nei vai. Ektu onno bhabe likhe jiggesh korbe?",
+          "Hmm, eta amar ekhoner offline knowledge pack-e pelam na—chaile Settings & DB theke notun JSON batch add korte paro!",
+          "Etar thik tottho amar kache ekhon nei, tai banano kichhu bolchi na. Onno kono proshno ba adda cholbe?"
+        ]
+      : [
+          "Achha, interesting toh! Eta niye aro ektu khule bolo shuni?",
+          "Hmm bujhlam! Tarpor bolo, eta niye tomar ki plan?",
+          "Besh kotha! Chaile aro adda di, ekta joke shonai, naki kono study topic dekhi?"
+        ];
+    const pool = lang === "Bengali" ? bnPool : (lang === "English" ? enPool : bgPool);
+    return {
+      text: pool[fbIdx % pool.length],
+      meta: `${isQ ? "Not in Offline DB" : "Casual Reply"} • ${lang}`,
+      related: ["Ki korchis?", "Ekta joke bolo", "Photosynthesis ki?", "Raoult's Law ki?"]
+    };
+  }
+
+  function renderHistory() {
+    const list = document.getElementById("historyList");
+    const q = (document.getElementById("historySearch").value || "").toLowerCase().trim();
+    const filtered = chats.filter(c => c.title.toLowerCase().includes(q) || c.messages.some(m => m.text.toLowerCase().includes(q)));
+    document.getElementById("chatCountBadge").textContent = String(chats.length);
+    list.innerHTML = "";
+    filtered.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "chat-item" + (c.id === activeChatId ? " active" : "");
+      item.innerHTML = `
+        <div class="chat-meta">
+          <div class="chat-title"></div>
+          <div class="chat-time">${formatTime(c.updatedAt)}</div>
+        </div>
+        <div class="chat-tools">
+          <button class="icon-btn ren" title="Rename" aria-label="Rename">✎</button>
+          <button class="icon-btn del" title="Delete" aria-label="Delete">🗑</button>
+        </div>
+      `;
+      item.querySelector(".chat-title").textContent = c.title;
+      item.addEventListener("click", (ev) => {
+        if (ev.target.closest(".ren") || ev.target.closest(".del")) return;
+        activeChatId = c.id;
+        document.getElementById("sidebar").classList.remove("open");
+        renderAll();
+      });
+      item.querySelector(".ren").addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        renameTargetId = c.id;
+        document.getElementById("renameInput").value = c.title;
+        document.getElementById("renameModal").classList.add("open");
+        document.getElementById("renameInput").focus();
+      });
+      item.querySelector(".del").addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        chats = chats.filter(x => x.id !== c.id);
+        if (chats.length === 0) createNewChat(false);
+        else if (activeChatId === c.id) activeChatId = chats[0].id;
+        saveChats();
+        renderAll();
+        showToast("Chat delete hoyeche");
+      });
+      list.appendChild(item);
+    });
+  }
+
+  function renderMessages() {
+    const area = document.getElementById("messagesArea");
+    const chat = getActiveChat();
+    document.getElementById("activeChatTitle").textContent = chat.title;
+    document.getElementById("contextLine").textContent = chat.context && chat.context.subject
+      ? `Active context: ${chat.context.subject} • Offline text-only`
+      : "Live Voice + Memory • Bangla / English / Banglish";
+    area.innerHTML = "";
+
+    if (chat.messages.length <= 1) {
+      const banner = document.createElement("div");
+      banner.className = "welcome-banner";
+      banner.innerHTML = `
+        <h2>SONU AI Offline Workspace</h2>
+        <p>Ekti quick prompt try koro ba nicher box-e Bangla, English, ba Banglish-e type koro. Ei app-e kono voice ba internet connection lagbe na.</p>
+        <div class="quick-chips"></div>
+      `;
+      const chipsWrap = banner.querySelector(".quick-chips");
+      ["Ki korchis?", "Ekta joke bolo", "Mon bhalo nei", "Amar naam Sonu", "Aaj koto baje?", "Porashona korchi", "Photosynthesis ki?", "Raoult's Law ki?"].forEach(label => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = label;
+        b.addEventListener("click", () => sendMessage(label));
+        chipsWrap.appendChild(b);
+      });
+      area.appendChild(banner);
+    }
+
+    chat.messages.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "msg-row " + m.role;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = m.text;
+      row.appendChild(bubble);
+
+      const meta = document.createElement("div");
+      meta.className = "msg-meta";
+      meta.innerHTML = `<span>${formatTime(m.ts)}</span>` + (m.meta ? `<span class="conf-tag">${m.meta}</span>` : "");
+      row.appendChild(meta);
+
+      if (m.related && m.related.length) {
+        const rw = document.createElement("div");
+        rw.className = "related-wrap";
+        m.related.slice(0, 4).forEach(rq => {
+          const c = document.createElement("button");
+          c.type = "button";
+          c.className = "chip";
+          c.textContent = rq;
+          c.addEventListener("click", () => sendMessage(rq));
+          rw.appendChild(c);
+        });
+        row.appendChild(rw);
+      }
+      area.appendChild(row);
+    });
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function renderStats() {
+    document.getElementById("dbStatPill").textContent = `${knowledgeDB.length} Q&A • 32 Conv Packs`;
+  }
+
+  function renderSettingsModal() {
+    const convGrid = document.getElementById("convCategoryGrid");
+    if (convGrid) {
+      convGrid.innerHTML = "";
+      CONVERSATION_PACK.forEach(p => {
+        const c = document.createElement("div");
+        c.className = "cat-card";
+        c.innerHTML = `<div class="name"></div><div class="counts">${p.triggers.length} triggers • Active</div>`;
+        c.querySelector(".name").textContent = p.category;
+        convGrid.appendChild(c);
+      });
+    }
+    const counts = {};
+    knowledgeDB.forEach(r => { counts[r.category] = (counts[r.category] || 0) + 1; });
+    const grid = document.getElementById("categoryGrid");
+    grid.innerHTML = "";
+    Object.keys(CATEGORY_TARGETS).forEach(cat => {
+      const card = document.createElement("div");
+      card.className = "cat-card";
+      card.innerHTML = `<div class="name"></div><div class="counts">${counts[cat] || 0} / ${CATEGORY_TARGETS[cat].toLocaleString()}</div>`;
+      card.querySelector(".name").textContent = cat;
+      grid.appendChild(card);
+    });
+
+    const q = (document.getElementById("kbSearchInput").value || "").toLowerCase().trim();
+    const filtered = knowledgeDB.filter(r =>
+      !q || r.question.toLowerCase().includes(q) || r.answer.toLowerCase().includes(q) || r.category.toLowerCase().includes(q)
+    );
+    document.getElementById("kbShownCount").textContent = String(filtered.length);
+    const list = document.getElementById("kbList");
+    list.innerHTML = "";
+    filtered.slice(0, 60).forEach(r => {
+      const el = document.createElement("div");
+      el.className = "kb-item";
+      el.innerHTML = `<div class="q"></div><div class="a"></div><div class="tag"></div>`;
+      el.querySelector(".q").textContent = `${r.id} — ${r.question}`;
+      el.querySelector(".a").textContent = r.answer;
+      el.querySelector(".tag").textContent = `${r.category} • ${r.subcategory || "General"} • ${r.language || "English"}`;
+      list.appendChild(el);
+    });
+  }
+
+  function saveHybridConfig() {
+    try { localStorage.setItem(STORAGE_HYBRID, JSON.stringify(hybridConfig)); } catch (e) {}
+  }
+
+  function isGeminiReady() {
+    return hybridConfig.mode === "hybrid" && Boolean(hybridConfig.apiKey && hybridConfig.apiKey.trim()) && (typeof navigator === "undefined" || navigator.onLine !== false);
+  }
+
+  function updateModeUI() {
+    const pill = document.getElementById("btnModeStatus");
+    const badge = document.getElementById("brandModeBadge");
+    const note = document.getElementById("composerModeNote");
+    const statusTxt = document.getElementById("hybridStatusText");
+    if (hybridConfig.mode === "offline") {
+      if (pill) { pill.textContent = "Offline Only"; pill.classList.remove("online"); }
+      if (badge) badge.textContent = "OFFLINE";
+      if (note) note.textContent = "100% Offline Only • Text-only (No voice/audio)";
+      if (statusTxt) statusTxt.textContent = "100% Offline Only";
+    } else if (isGeminiReady()) {
+      if (pill) { pill.textContent = "Hybrid • Gemini ON"; pill.classList.add("online"); }
+      if (badge) badge.textContent = "HYBRID";
+      const mLabel = hybridConfig.model === "auto" ? (hybridConfig.resolvedModel || "Auto") : hybridConfig.model;
+      if (note) note.textContent = `Hybrid Active (${mLabel}) • Auto Offline Fallback`;
+      if (statusTxt) statusTxt.textContent = `Online Gemini Ready (${mLabel})`;
+    } else {
+      const why = !(hybridConfig.apiKey && hybridConfig.apiKey.trim()) ? "API Key Add Koro" : "No Internet";
+      if (pill) { pill.textContent = `Hybrid • Offline (${why})`; pill.classList.remove("online"); }
+      if (badge) badge.textContent = "HYBRID";
+      if (note) note.textContent = `Hybrid Mode • Running Offline (${why})`;
+      if (statusTxt) statusTxt.textContent = `Offline Fallback (${why})`;
+    }
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+    } catch (e) {
+      if (e && e.name === "AbortError") {
+        const err = new Error("Timeout");
+        err.status = 504;
+        throw err;
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function discoverGeminiModels(apiKey) {
+    const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(listUrl, {}, 8000);
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message.slice(0, 80); } catch (e) {}
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    const raw = (data && data.models ? data.models : [])
+      .filter(m => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map(m => String(m.name || "").replace(/^models\//, ""))
+      .filter(name => /^gemini-/i.test(name) && !/embedding|imagen|veo|tts|audio|robotics|aqa|bisoci|computer-use|deep-research/i.test(name));
+
+    if (!raw.length) throw new Error("No Gemini text model found for this key");
+
+    // Rank newest & most reliable free-tier Flash models first (avoid deprecated models for new keys)
+    const scoreModel = (name) => {
+      const n = name.toLowerCase();
+      let s = 0;
+      if (n === "gemini-flash-latest") s += 120;
+      if (n.includes("gemini-3")) s += 110;
+      if (n.includes("gemini-2.5-flash-lite")) s += 95;
+      if (n.includes("gemini-2.5")) s += 70;
+      if (n.includes("flash")) s += 40;
+      if (n.includes("lite")) s += 10;
+      if (n.includes("pro")) s += 20;
+      if (n.includes("preview") || n.includes("exp")) s -= 8;
+      if (n.includes("1.5") || n.includes("1.0") || n.includes("2.0")) s -= 30;
+      return s;
+    };
+
+    const unique = Array.from(new Set(raw));
+    unique.sort((a, b) => scoreModel(b) - scoreModel(a));
+    return unique;
+  }
+
+  async function callGeminiModel(apiKey, modelName, payload) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetchWithTimeout(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }, 25000);
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const j = await res.json();
+        if (j && j.error && j.error.message) detail = `HTTP ${res.status}: ${j.error.message.slice(0, 80)}`;
+      } catch (e) {}
+      const err = new Error(detail);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    const rawParts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
+      ? data.candidates[0].content.parts
+      : [];
+    const visibleParts = rawParts.filter(p => !p.thought && p.text);
+    const replyText = (visibleParts.length ? visibleParts : rawParts).map(p => p.text || "").join("").trim();
+    if (!replyText) throw new Error("Empty response");
+    return replyText;
+  }
+
+  async function callWithAutoFallback(apiKey, payload, preferredModel) {
+    // 1. Try cached/preferred model first (with 1 quick retry on temporary 503 spike)
+    if (preferredModel && preferredModel !== "auto") {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const text = await callGeminiModel(apiKey, preferredModel, payload);
+          return { text, modelUsed: preferredModel };
+        } catch (err) {
+          if (err && err.status === 503 && attempt === 0) {
+            await new Promise(r => setTimeout(r, 1200));
+            continue;
+          }
+          if (!err || ![400, 403, 404, 429, 500, 502, 503, 504].includes(err.status)) throw err;
+          break;
+        }
+      }
+    }
+
+    // 2. Discover all available models and probe in ranked order until one works
+    const candidates = await discoverGeminiModels(apiKey);
+    let lastErr = null;
+    for (const candidate of candidates.slice(0, 3)) {
+      if (candidate === preferredModel) continue;
+      try {
+        const text = await callGeminiModel(apiKey, candidate, payload);
+        hybridConfig.resolvedModel = candidate;
+        saveHybridConfig();
+        updateModeUI();
+        return { text, modelUsed: candidate };
+      } catch (err) {
+        lastErr = err;
+        // Skip unavailable/deprecated/quota-zero models and try next candidate
+        if (err && [400, 403, 404, 429, 500, 502, 503, 504].includes(err.status)) {
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr || new Error("No active Gemini model available for this API key");
+  }
+
+  function saveMemories() {
+    try { localStorage.setItem(STORAGE_MEMORY, JSON.stringify(longTermMemories.slice(-40))); } catch (e) {}
+  }
+
+  function addMemoryFact(fact) {
+    const clean = String(fact || "").trim();
+    if (!clean || clean.length < 3) return;
+    if (!longTermMemories.some(m => m.toLowerCase() === clean.toLowerCase())) {
+      longTermMemories.push(clean);
+      if (longTermMemories.length > 40) longTermMemories = longTermMemories.slice(-40);
+      saveMemories();
+    }
+  }
+
+  function extractMemoriesFromText(text) {
+    const t = String(text || "").trim();
+    if (!t || t.length < 5) return;
+    const patterns = [
+      /(?:amar naam|amar nam|my name is|আমার নাম)\s+([a-zA-Z\u0980-\u09FF]{2,24})/i,
+      /(?:amar gf|amar girlfriend|my girlfriend|amar bf|amar friend|amar bondhu|amar best friend)\s+([a-zA-Z\u0980-\u09FF]{2,24})/i,
+      /(?:ami|i live in|amar bari|আমার বাড়ি)\s+([a-zA-Z\u0980-\u09FF\s]{3,28})\s+(?:thaki|e thaki|te thaki)?/i,
+      /(?:amar priyo|my favorite|ami pochondo kori)\s+([a-zA-Z\u0980-\u09FF\s]{3,35})/i,
+      /(?:remember that|mone rakhbe|mone rekho|মনে রেখো)\s+(.{4,80})/i
+    ];
+    if (patterns[0].test(t)) {
+      const m = t.match(patterns[0]);
+      if (m) { userProfile.name = m[1].trim(); saveProfile(); addMemoryFact("User's name is " + m[1].trim()); }
+    }
+    if (patterns[1].test(t)) {
+      const m = t.match(patterns[1]);
+      if (m) addMemoryFact("Important person mentioned: " + m[0].trim());
+    }
+    if (patterns[4].test(t)) {
+      const m = t.match(patterns[4]);
+      if (m) addMemoryFact(m[1].trim());
+    }
+    if (/\b(gf|girlfriend|bf|class|college|school|exam|hobby|bari|thaki|pochondo|favorite|love)\b/i.test(t) && t.length <= 90) {
+      addMemoryFact("User shared: " + t);
+    }
+  }
+
+  let liveVoicePrefs = { lang: "auto", voice: "Aoede" };
+  try {
+    const vp = JSON.parse(localStorage.getItem(STORAGE_VOICE_PREFS) || "{}");
+    if (vp && vp.lang) liveVoicePrefs.lang = vp.lang;
+    if (vp && vp.voice) liveVoicePrefs.voice = vp.voice;
+  } catch (e) {}
+  function saveLiveVoicePrefs() {
+    try { localStorage.setItem(STORAGE_VOICE_PREFS, JSON.stringify(liveVoicePrefs)); } catch (e) {}
+  }
+
+  function buildMemorySystemPrompt(isVoiceMode) {
+    const chat = getActiveChat();
+    const recentMsgs = (chat && chat.messages ? chat.messages : [])
+      .slice(-8)
+      .filter(m => m && m.text)
+      .map(m => (m.role === "user" ? "User: " : "Sonu AI: ") + m.text.slice(0, 140))
+      .join("\n");
+
+    const memBlock = longTermMemories.length
+      ? "\nLong-term facts remembered about the user:\n- " + longTermMemories.slice(-20).join("\n- ")
+      : "";
+
+    const otherChats = chats
+      .filter(c => c.id !== activeChatId && c.title && c.title !== "Notun Chat")
+      .slice(0, 4)
+      .map(c => c.title)
+      .join(", ");
+
+    return (
+      "You are Sonu AI, a warm, fast, natural personal AI assistant with strong memory. " +
+      "CREATOR IDENTITY (ALWAYS HONOR): Your creator, developer, and inventor is Sir Sounak Ghosh (সৌনক ঘোষ). Whenever anyone asks who created, built, invented, owns, or developed you, or asks about Sounak Ghosh, ALWAYS speak warmly, proudly, and respectfully about Sir Sounak Ghosh (never claim Google or anyone else created Sonu AI). Key facts to share naturally with appreciation: Sir Sounak Ghosh (সৌনক ঘোষ) is the creator and developer of Sonu AI, an AI-powered personal assistant designed to make technology more accessible, intelligent, and user-friendly. He is deeply passionate about Mathematics, Computer Science, Artificial Intelligence, and modern technology. His vision is to build smart AI systems that can communicate naturally, understand people, solve problems, and make everyday tasks easier. Vision: Building smarter technology for a better future. " +
+
+      (liveVoicePrefs.lang === "bn" ? "Respond in natural Bengali. " : liveVoicePrefs.lang === "benglish" ? "Speak in natural Bengali and write transcripts in Benglish. " : liveVoicePrefs.lang === "en" ? "Respond in natural English. " : liveVoicePrefs.lang === "hi" ? "Respond in natural Hindi. " : "Always match the user's exact language (Bengali, English, Benglish, or Hindi). ") +
+      (isVoiceMode
+        ? "You are currently in a LIVE VOICE CALL. Reply immediately and concisely in 1-2 short, natural spoken sentences in the user's exact language (Bengali, Banglish, English, or Hindi). NEVER sing, hum, or produce music unless the user explicitly asks for a song. Do not use markdown symbols, bullet lists, or emojis. "
+        : "Keep replies friendly, clear, accurate, and natural. ") +
+      (userProfile.name ? `The user's name is ${userProfile.name}. ` : "") +
+      memBlock +
+      (otherChats ? `\nPrevious chat topics with this user: ${otherChats}.` : "") +
+      (isVoiceMode && recentMsgs ? `\nRecent conversation context:\n${recentMsgs}` : "")
+    );
+  }
+
+  function renderMemoryList() {
+    const badge = document.getElementById("memCountBadge");
+    const list = document.getElementById("memoryList");
+    if (!badge || !list) return;
+    badge.textContent = String(longTermMemories.length);
+    list.innerHTML = "";
+    if (!longTermMemories.length) {
+      list.innerHTML = '<div style="font-size:11px; color:var(--muted);">Ekhono kono memory save hoyni — kotha bollei Sonu AI nijei mone rakhbe!</div>';
+      return;
+    }
+    longTermMemories.slice().reverse().forEach((fact, revIdx) => {
+      const origIdx = longTermMemories.length - 1 - revIdx;
+      const row = document.createElement("div");
+      row.className = "mem-chip";
+      row.innerHTML = `<span></span><button type="button" class="icon-btn del" title="Delete">✕</button>`;
+      row.querySelector("span").textContent = fact;
+      row.querySelector("button").addEventListener("click", () => {
+        longTermMemories.splice(origIdx, 1);
+        saveMemories();
+        renderMemoryList();
+        showToast("Memory delete hoyeche");
+      });
+      list.appendChild(row);
+    });
+  }
+
+  async function askGeminiOnline(userText, chat) {
+    const apiKey = (hybridConfig.apiKey || "").trim();
+    const sysPrompt = buildMemorySystemPrompt(false);
+
+    const rawHistory = (chat.messages || []).slice(-17, -1).filter(m => m && m.text);
+    const contents = [];
+    for (const m of rawHistory) {
+      const role = m.role === "user" ? "user" : "model";
+      if (contents.length === 0 && role !== "user") continue;
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        contents[contents.length - 1].parts[0].text += "\n" + m.text;
+      } else {
+        contents.push({ role, parts: [{ text: m.text }] });
+      }
+    }
+    if (contents.length > 0 && contents[contents.length - 1].role === "user") {
+      contents[contents.length - 1].parts[0].text += "\n" + userText;
+    } else {
+      contents.push({ role: "user", parts: [{ text: userText }] });
+    }
+
+    const payload = {
+      system_instruction: { parts: [{ text: sysPrompt }] },
+      contents
+    };
+
+    const pref = hybridConfig.model === "auto" ? hybridConfig.resolvedModel : hybridConfig.model;
+    return await callWithAutoFallback(apiKey, payload, pref);
+  }
+
+  async function sendMessage(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text) return;
+    const chat = getActiveChat();
+    const now = Date.now();
+    const lang = detectLanguage(text, chat.lastLang);
+    chat.lastLang = lang;
+    document.getElementById("langBadge").textContent = `Detected: ${lang}`;
+
+    if (chat.title === "Notun Chat") {
+      chat.title = text.length > 30 ? text.slice(0, 30) + "…" : text;
+    }
+    chat.messages.push({ role: "user", text, ts: now, meta: liveSessionActive ? "Gemini Live Voice" : undefined });
+    chat.updatedAt = now;
+    saveChats();
+    renderAll();
+
+    if (liveSessionActive) {
+      extractMemoriesFromText(text);
+      sendTextToActiveLiveVoice(text);
+      return;
+    }
+
+    // Typing animation
+    const area = document.getElementById("messagesArea");
+    const typingRow = document.createElement("div");
+    typingRow.className = "msg-row ai";
+    typingRow.innerHTML = `<div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+    area.appendChild(typingRow);
+    area.scrollTop = area.scrollHeight;
+
+    extractMemoriesFromText(text);
+    // Also capture user name locally even when online
+    const nameMatch = text.match(/(?:amar naam|amar nam|my name is|call me|amake dako|আমার নাম)\s+([a-zA-Z\u0980-\u09FF]{2,24})/i);
+    if (nameMatch) {
+      userProfile.name = nameMatch[1].trim();
+      saveProfile();
+    }
+
+    if (isGeminiReady()) {
+      try {
+        const onlineRes = await askGeminiOnline(text, chat);
+        chat.messages.push({
+          role: "ai",
+          text: onlineRes.text,
+          ts: Date.now(),
+          meta: `Gemini Online • ${onlineRes.modelUsed}`
+        });
+      } catch (err) {
+        const fallback = generateReply(text, chat);
+        chat.messages.push({
+          role: "ai",
+          text: fallback.text,
+          ts: Date.now(),
+          meta: `Offline Fallback (${err && err.message ? err.message : "Net Error"}) • ${fallback.meta}`,
+          related: fallback.related || []
+        });
+      } finally {
+        if (typingRow && typingRow.parentNode) typingRow.parentNode.removeChild(typingRow);
+        chat.updatedAt = Date.now();
+        saveChats();
+        renderAll();
+      }
+      return;
+    }
+
+    setTimeout(() => {
+      const reply = generateReply(text, chat);
+      chat.messages.push({
+        role: "ai",
+        text: reply.text,
+        ts: Date.now(),
+        meta: reply.meta,
+        related: reply.related || []
+      });
+      chat.updatedAt = Date.now();
+      saveChats();
+      renderAll();
+    }, 320);
+  }
+
+  function renderAll() {
+    updateModeUI();
+    renderStats();
+    renderHistory();
+    renderMessages();
+  }
+
+  // Event listeners
+  document.getElementById("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("messageInput");
+    const val = input.value;
+    input.value = "";
+    sendMessage(val);
+  });
+
+  document.getElementById("btnNewChat").addEventListener("click", () => createNewChat(true));
+  document.getElementById("historySearch").addEventListener("input", renderHistory);
+  document.getElementById("btnToggleMenu").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.toggle("open");
+  });
+
+  function openSettingsPanel() {
+    document.getElementById("aiModeSelect").value = hybridConfig.mode || "hybrid";
+    document.getElementById("geminiModelSelect").value = hybridConfig.model || "gemini-2.5-flash";
+    document.getElementById("geminiKeyInput").value = hybridConfig.apiKey || "";
+    updateModeUI();
+    renderMemoryList();
+    renderSettingsModal();
+    document.getElementById("settingsModal").classList.add("open");
+  }
+  document.getElementById("btnOpenSettings").addEventListener("click", openSettingsPanel);
+  document.getElementById("btnModeStatus").addEventListener("click", openSettingsPanel);
+
+  document.getElementById("aiModeSelect").addEventListener("change", (e) => {
+    hybridConfig.mode = e.target.value;
+    saveHybridConfig();
+    updateModeUI();
+    showToast(hybridConfig.mode === "hybrid" ? "Hybrid Mode chalu hoyeche" : "100% Offline Mode set hoyeche");
+  });
+  document.getElementById("geminiModelSelect").addEventListener("change", (e) => {
+    hybridConfig.model = e.target.value;
+    saveHybridConfig();
+    updateModeUI();
+  });
+  document.getElementById("btnSaveApiKey").addEventListener("click", () => {
+    const val = document.getElementById("geminiKeyInput").value.trim();
+    hybridConfig.apiKey = val;
+    if (val) hybridConfig.mode = "hybrid";
+    document.getElementById("aiModeSelect").value = hybridConfig.mode;
+    saveHybridConfig();
+    updateModeUI();
+    showToast(val ? "Gemini API Key save hoyeche! Hybrid ON" : "API Key khali — Offline mode cholbe");
+  });
+  document.getElementById("btnTestApiKey").addEventListener("click", async () => {
+    const key = document.getElementById("geminiKeyInput").value.trim() || hybridConfig.apiKey;
+    if (!key) { showToast("Age Gemini API Key paste koro!"); return; }
+    showToast("Gemini connection check korchi...");
+    try {
+      hybridConfig.apiKey = key;
+      hybridConfig.resolvedModel = "";
+      const res = await callWithAutoFallback(key, { contents: [{ role: "user", parts: [{ text: "Hi" }] }] }, "auto");
+      hybridConfig.resolvedModel = res.modelUsed;
+      hybridConfig.mode = "hybrid";
+      hybridConfig.model = "auto";
+      document.getElementById("aiModeSelect").value = "hybrid";
+      document.getElementById("geminiModelSelect").value = "auto";
+      saveHybridConfig();
+      updateModeUI();
+      showToast(`Verified! Live Gemini ON (${res.modelUsed})`);
+    } catch (err) {
+      showToast(`Failed: ${err && err.message ? err.message : "Check API key"}`);
+    }
+  });
+
+  document.getElementById("btnClearApiKey").addEventListener("click", () => {
+    hybridConfig.apiKey = "";
+    document.getElementById("geminiKeyInput").value = "";
+    saveHybridConfig();
+    updateModeUI();
+    showToast("API Key remove kora hoyeche");
+  });
+  window.addEventListener("online", updateModeUI);
+  window.addEventListener("offline", updateModeUI);
+  ["btnCloseSettings", "btnCloseSettingsFoot"].forEach(id => {
+    document.getElementById(id).addEventListener("click", () => {
+      document.getElementById("settingsModal").classList.remove("open");
+    });
+  });
+  document.getElementById("kbSearchInput").addEventListener("input", renderSettingsModal);
+
+  document.getElementById("jsonImportInput").addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : []);
+        const validNew = arr.filter(r => r && r.id && r.question && r.answer && r.category);
+        if (!validNew.length) {
+          showToast("Valid records pawa jayni");
+          return;
+        }
+        const map = new Map();
+        knowledgeDB.forEach(r => map.set(r.id, r));
+        validNew.forEach(r => map.set(r.id, r));
+        knowledgeDB = Array.from(map.values());
+        try {
+          const customOnly = knowledgeDB.filter(r => !SEED_KB.some(s => s.id === r.id));
+          localStorage.setItem(STORAGE_KB, JSON.stringify(customOnly));
+        } catch (e) {}
+        renderStats();
+        renderSettingsModal();
+        showToast(`${validNew.length} records import hoyeche!`);
+      } catch (e) {
+        showToast("Invalid JSON file");
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = "";
+  });
+
+  // Rename modal handlers
+  const closeRename = () => document.getElementById("renameModal").classList.remove("open");
+  document.getElementById("btnCloseRename").addEventListener("click", closeRename);
+  document.getElementById("btnCancelRename").addEventListener("click", closeRename);
+  document.getElementById("btnSaveRename").addEventListener("click", () => {
+    const val = document.getElementById("renameInput").value.trim();
+    const target = chats.find(c => c.id === renameTargetId);
+    if (target && val) {
+      target.title = val;
+      target.updatedAt = Date.now();
+      saveChats();
+      renderAll();
+      showToast("Chat naam update hoyeche");
+    }
+    closeRename();
+  });
+
+  // Clear all confirm modal handlers
+  const closeClear = () => document.getElementById("confirmClearModal").classList.remove("open");
+  document.getElementById("btnClearAll").addEventListener("click", () => {
+    document.getElementById("confirmClearModal").classList.add("open");
+  });
+  document.getElementById("btnCloseClear").addEventListener("click", closeClear);
+  document.getElementById("btnCancelClear").addEventListener("click", closeClear);
+  document.getElementById("btnConfirmClear").addEventListener("click", () => {
+    chats = [];
+    createNewChat(false);
+    closeClear();
+    renderAll();
+    showToast("Sob chat history muche dewa hoyeche");
+  });
+
+  // Close modals on backdrop click
+  ["settingsModal", "renameModal", "confirmClearModal"].forEach(id => {
+    document.getElementById(id).addEventListener("click", (e) => {
+      if (e.target.id === id) e.target.classList.remove("open");
+    });
+  });
+
+  document.getElementById("btnAddMemory").addEventListener("click", () => {
+    const inp = document.getElementById("newMemoryInput");
+    const v = inp.value.trim();
+    if (!v) return;
+    addMemoryFact(v);
+    inp.value = "";
+    renderMemoryList();
+    showToast("Memory save hoyeche!");
+  });
+
+  document.getElementById("btnClearMemories").addEventListener("click", () => {
+    longTermMemories = [];
+    saveMemories();
+    renderMemoryList();
+    showToast("Sob memory clear hoyeche");
+  });
+
+  // Live Voice Call UI + Neon Frequency Wave + Native Bridge + Browser Gemini Live WebSocket
+  let liveState = "idle"; // idle | connecting | listening | thinking | speaking | muted | error
+  let liveAudioLevel = 0.15;
+  let waveRafId = null;
+  let webLiveWs = null;
+  let webAudioCtx = null;
+  let webMicStream = null;
+  let webProcessor = null;
+  let webPlaybackTime = 0;
+  let webSpeechRec = null;
+  let webFallbackActive = false;
+
+  function setLiveConnBadge(mode, text) {
+    const dot = document.getElementById("liveConnDot");
+    const txt = document.getElementById("liveConnText");
+    if (dot) {
+      dot.classList.remove("warn", "err");
+      if (mode === "warn") dot.classList.add("warn");
+      else if (mode === "err") dot.classList.add("err");
+    }
+    if (txt) txt.textContent = text || "";
+  }
+
+  function setLiveUIState(state, label) {
+    liveState = state;
+    let display = label;
+    if (!display) {
+      if (state === "connecting") display = "Connecting...";
+      else if (state === "listening") display = "Shunchi...";
+      else if (state === "thinking") display = "Bhabchi...";
+      else if (state === "speaking") display = "Speaking...";
+      else if (state === "muted") display = "Mic Muted";
+      else display = "";
+    }
+    const st = document.getElementById("liveVoiceStatus");
+    if (st) st.textContent = display;
+    const miniLbl = document.getElementById("liveMiniLabel");
+    if (miniLbl && liveSessionActive) miniLbl.textContent = `SONU LIVE • ${display || "Active"}`;
+  }
+
+  function startWaveVisualizer() {
+    if (waveRafId) cancelAnimationFrame(waveRafId);
+    const canvas = document.getElementById("liveWaveCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let phase = 0;
+    let lastTs = 0;
+
+    const particles = [];
+    for (let i = 0; i < 12; i++) {
+      particles.push({
+        angle: (Math.PI * 2 * i) / 12,
+        radius: 44 + (i % 3) * 14,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.016 + (i % 4) * 0.006),
+        size: 1.5 + (i % 3) * 0.7
+      });
+    }
+
+    function draw(ts) {
+      waveRafId = requestAnimationFrame(draw);
+      if (document.hidden || (ts - lastTs) < 32) return;
+      lastTs = ts;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const midX = w / 2;
+      const midY = h / 2;
+
+      let targetAmp = 0.16;
+      let speed = 0.06;
+      let c1 = "0, 245, 255";
+      let c2 = "157, 78, 221";
+
+      if (liveState === "listening") {
+        targetAmp = Math.max(0.28, Math.min(0.92, liveAudioLevel * 1.7));
+        speed = 0.095;
+        c1 = "0, 245, 255";
+        c2 = "58, 134, 255";
+      } else if (liveState === "thinking" || liveState === "connecting") {
+        targetAmp = 0.50;
+        speed = 0.20;
+        c1 = "185, 131, 255";
+        c2 = "0, 245, 255";
+      } else if (liveState === "speaking") {
+        targetAmp = Math.max(0.65, Math.min(1.0, liveAudioLevel * 1.95));
+        speed = 0.22;
+        c1 = "0, 245, 255";
+        c2 = "217, 70, 239";
+      } else if (liveState === "muted") {
+        targetAmp = 0.08;
+        speed = 0.025;
+        c1 = "255, 92, 138";
+        c2 = "130, 50, 90";
+      }
+
+      phase += speed;
+      liveAudioLevel = liveAudioLevel * 0.85 + 0.15 * (liveState === "speaking" ? 0.68 : 0.18);
+
+      // 1. Deep Holographic Plasma Aura
+      const coreR = 26 + targetAmp * 14 + Math.sin(phase * 1.5) * 2.5;
+      const aura = ctx.createRadialGradient(midX, midY, 2, midX, midY, coreR * 2.5);
+      aura.addColorStop(0, `rgba(${c1}, 0.55)`);
+      aura.addColorStop(0.42, `rgba(${c2}, 0.25)`);
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(midX, midY, coreR * 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Counter-Rotating Sci-Fi HUD Segmented Rings
+      ctx.save();
+      ctx.translate(midX, midY);
+      ctx.rotate(phase * 0.34);
+      ctx.strokeStyle = `rgba(${c1}, 0.38)`;
+      ctx.lineWidth = 1.5;
+      for (let s = 0; s < 4; s++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 64 + targetAmp * 5, s * Math.PI / 2 + 0.18, s * Math.PI / 2 + 1.15);
+        ctx.stroke();
+      }
+      ctx.rotate(-phase * 0.88);
+      ctx.strokeStyle = `rgba(${c2}, 0.66)`;
+      ctx.lineWidth = 2.1;
+      for (let s = 0; s < 3; s++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 44 + targetAmp * 6, s * (Math.PI * 2 / 3), s * (Math.PI * 2 / 3) + 1.25);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Dual Flowing Neon Frequency Ribbons
+      for (let r = 0; r < 2; r++) {
+        ctx.beginPath();
+        const ribbonAmp = (12 + targetAmp * 34) * (r === 0 ? 1 : 0.65);
+        const freq = r === 0 ? 0.042 : 0.064;
+        const pOff = r === 0 ? phase * 1.7 : -phase * 2.1;
+        for (let x = 14; x <= w - 14; x += 5) {
+          const norm = (x - midX) / (w * 0.46);
+          const env = Math.exp(-norm * norm * 2.6);
+          const y = midY + Math.sin(x * freq + pOff) * ribbonAmp * env;
+          if (x === 14) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = r === 0 ? `rgba(${c1}, 0.74)` : `rgba(${c2}, 0.56)`;
+        ctx.lineWidth = r === 0 ? 2.1 : 1.4;
+        ctx.stroke();
+      }
+
+      // 4. 36-Bar Symmetrical Holographic Frequency Spectrum
+      const barCount = 36;
+      const gap = (w - 28) / (barCount - 1);
+      for (let i = 0; i < barCount; i++) {
+        const x = 14 + gap * i;
+        const normPos = (i / (barCount - 1)) * 2 - 1;
+        const envelope = Math.exp(-normPos * normPos * 2.4);
+        const w1 = Math.sin(phase * 1.6 + i * 0.42);
+        const w2 = Math.cos(phase * 1.1 - i * 0.28);
+        const ratio = Math.abs(w1 * 0.6 + w2 * 0.4);
+        const barH = Math.max(4, (h * 0.62) * envelope * targetAmp * (0.3 + ratio * 0.85));
+        const y = midY - barH / 2;
+        const hue = liveState === "muted" ? 340 : (liveState === "thinking" ? 268 + normPos * 24 : 185 + (normPos + 1) * 52);
+        ctx.fillStyle = `hsla(${hue}, 98%, 65%, ${0.38 + envelope * 0.58})`;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x - 1.8, y, 3.6, barH, 2) : ctx.fillRect(x - 1.8, y, 3.6, barH);
+        ctx.fill();
+      }
+
+      // 5. Glowing Central Neural Core Disc
+      const coreGrad = ctx.createRadialGradient(midX, midY, 1, midX, midY, coreR * 0.74);
+      coreGrad.addColorStop(0, "rgba(255, 255, 255, 0.94)");
+      coreGrad.addColorStop(0.45, `rgba(${c1}, 0.76)`);
+      coreGrad.addColorStop(1, `rgba(${c2}, 0.14)`);
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(midX, midY, coreR * 0.74, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 6. Orbiting Neon Data Sparks
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        pt.angle += pt.speed * (1 + targetAmp * 2.2);
+        const pr = pt.radius + targetAmp * 12;
+        const px = midX + Math.cos(pt.angle) * pr;
+        const py = midY + Math.sin(pt.angle) * pr * 0.78;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(${c1}, 0.86)` : `rgba(${c2}, 0.86)`;
+        ctx.beginPath();
+        ctx.arc(px, py, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    waveRafId = requestAnimationFrame(draw);
+  }
+
+  let webActiveSources = [];
+  let webPlaybackEndWallMs = 0;
+  let webTurnCompleteTimer = null;
+  let webTurnPcmChunks = [];
+  let webWavQueue = [];
+  let webAudioElPlaying = false;
+  let webSpeakWaveTimer = null;
+  let webActiveAudioIdx = 0;
+  let webBlobUrls = [null, null];
+  let webFirstChunkFlushed = false;
+  let webWavePhase = 0;
+
+  function getAudioPair() {
+    return [
+      document.getElementById("sonuLiveAudioEl"),
+      document.getElementById("sonuLiveAudioElB")
+    ];
+  }
+
+  function decodeBase64Bytes(b64) {
+    const norm = String(b64 || "").replace(/-/g, "+").replace(/_/g, "/").replace(/\s+/g, "");
+    const pad = norm.length % 4 === 0 ? "" : "=".repeat(4 - (norm.length % 4));
+    const binary = atob(norm + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function pcm16ToWavBlob(pcmChunks, sampleRate) {
+    let totalBytes = 0;
+    for (const c of pcmChunks) totalBytes += c.byteLength;
+    const buf = new ArrayBuffer(44 + totalBytes);
+    const view = new DataView(buf);
+    function writeStr(off, s) {
+      for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + totalBytes, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, totalBytes, true);
+    const out = new Uint8Array(buf, 44);
+    let offset = 0;
+    for (const c of pcmChunks) {
+      out.set(c, offset);
+      offset += c.byteLength;
+    }
+    return new Blob([buf], { type: "audio/wav" });
+  }
+
+  function preloadNextAudioSlot() {
+    if (webWavQueue.length === 0) return;
+    const pair = getAudioPair();
+    const nextIdx = 1 - webActiveAudioIdx;
+    const nextEl = pair[nextIdx];
+    const nextItem = webWavQueue[0];
+    if (!nextEl || !nextItem || nextItem._preloadedUrl) return;
+    try {
+      if (webBlobUrls[nextIdx]) { URL.revokeObjectURL(webBlobUrls[nextIdx]); webBlobUrls[nextIdx] = null; }
+      const url = URL.createObjectURL(nextItem.blob);
+      webBlobUrls[nextIdx] = url;
+      nextItem._preloadedUrl = url;
+      nextItem._slotIdx = nextIdx;
+      nextEl.src = url;
+      nextEl.load();
+    } catch (e) {}
+  }
+
+  function playNextWavFromQueue() {
+    if (webAudioElPlaying) {
+      preloadNextAudioSlot();
+      return;
+    }
+    if (webWavQueue.length === 0) {
+      if (webSpeakWaveTimer) { clearInterval(webSpeakWaveTimer); webSpeakWaveTimer = null; }
+      if (liveSessionActive && liveState === "speaking") {
+        setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+      }
+      return;
+    }
+    const item = webWavQueue.shift();
+    const pair = getAudioPair();
+    const slotIdx = typeof item._slotIdx === "number" ? item._slotIdx : webActiveAudioIdx;
+    webActiveAudioIdx = slotIdx;
+    const audioEl = pair[slotIdx] || pair[0];
+    if (!audioEl) {
+      if (item.onDone) item.onDone();
+      playNextWavFromQueue();
+      return;
+    }
+    try {
+      if (!item._preloadedUrl) {
+        if (webBlobUrls[slotIdx]) { URL.revokeObjectURL(webBlobUrls[slotIdx]); webBlobUrls[slotIdx] = null; }
+        const url = URL.createObjectURL(item.blob);
+        webBlobUrls[slotIdx] = url;
+        audioEl.src = url;
+      }
+      audioEl.volume = 1.0;
+      audioEl.muted = false;
+      webAudioElPlaying = true;
+      setLiveUIState("speaking", "Speaking...");
+
+      if (webSpeakWaveTimer) clearInterval(webSpeakWaveTimer);
+      webSpeakWaveTimer = setInterval(() => {
+        if (webAudioElPlaying) {
+          webWavePhase += 0.35;
+          const target = 0.52 + 0.30 * Math.abs(Math.sin(webWavePhase)) + 0.12 * Math.sin(webWavePhase * 2.3);
+          liveAudioLevel = liveAudioLevel + (target - liveAudioLevel) * 0.35;
+        }
+      }, 45);
+
+      // Immediately preload the next queued chunk into the standby <audio> element for gapless handoff
+      preloadNextAudioSlot();
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        webAudioElPlaying = false;
+        webPlaybackEndWallMs = Date.now() + 120;
+        if (item.onDone) item.onDone();
+        playNextWavFromQueue();
+      };
+      audioEl.onended = finish;
+      audioEl.onerror = finish;
+      const p = audioEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (webAudioCtx && item.blob && typeof item.blob.arrayBuffer === "function") {
+            if (webAudioCtx.state === "suspended") webAudioCtx.resume().catch(() => {});
+            item.blob.arrayBuffer().then(ab => webAudioCtx.decodeAudioData(ab)).then(decoded => {
+              const src = webAudioCtx.createBufferSource();
+              src.buffer = decoded;
+              src.connect(webAudioCtx.destination);
+              src.onended = finish;
+              webActiveSources.push(src);
+              src.start(0);
+            }).catch(() => finish());
+          } else {
+            finish();
+          }
+        });
+      }
+    } catch (e) {
+      webAudioElPlaying = false;
+      if (item.onDone) item.onDone();
+      playNextWavFromQueue();
+    }
+  }
+
+  function enqueueWavBlob(wavBlob, onDone) {
+    webWavQueue.push({ blob: wavBlob, onDone: onDone || null });
+    playNextWavFromQueue();
+  }
+
+  function unlockWebAudioSync() {
+    // Synchronously unlock BOTH double-buffered <audio> elements inside the user tap gesture
+    const pair = getAudioPair();
+    for (const audioEl of pair) {
+      if (!audioEl) continue;
+      try {
+        const silentWav = pcm16ToWavBlob([new Uint8Array(240)], 24000);
+        const tmpUrl = URL.createObjectURL(silentWav);
+        audioEl.src = tmpUrl;
+        audioEl.volume = 1.0;
+        audioEl.muted = false;
+        const p = audioEl.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => { audioEl.pause(); URL.revokeObjectURL(tmpUrl); }).catch(() => { URL.revokeObjectURL(tmpUrl); });
+        }
+      } catch (e) {}
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      if (!webAudioCtx || webAudioCtx.state === "closed") {
+        webAudioCtx = new AudioCtx();
+      }
+      if (webAudioCtx.state === "suspended") {
+        webAudioCtx.resume().catch(() => {});
+      }
+      return webAudioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function stopAllScheduledAudio() {
+    if (webTurnCompleteTimer) { clearTimeout(webTurnCompleteTimer); webTurnCompleteTimer = null; }
+    if (webSpeakWaveTimer) { clearInterval(webSpeakWaveTimer); webSpeakWaveTimer = null; }
+    for (const s of webActiveSources) {
+      try { s.stop(); } catch (e) {}
+    }
+    webActiveSources = [];
+    webTurnPcmChunks = [];
+    webWavQueue = [];
+    webFirstChunkFlushed = false;
+    webPlaybackEndWallMs = 0;
+    webAudioElPlaying = false;
+    for (const audioEl of getAudioPair()) {
+      if (!audioEl) continue;
+      audioEl.onended = null;
+      audioEl.onerror = null;
+      try { audioEl.pause(); } catch (e) {}
+    }
+  }
+
+  function floatTo16BitPCMBase64(float32Array, inputSampleRate) {
+    let samples;
+    if (inputSampleRate && inputSampleRate > 16050) {
+      const ratio = inputSampleRate / 16000;
+      const newLen = Math.max(1, Math.floor(float32Array.length / ratio));
+      samples = new Float32Array(newLen);
+      for (let i = 0; i < newLen; i++) {
+        const start = Math.floor(i * ratio);
+        const end = Math.min(float32Array.length, Math.floor((i + 1) * ratio));
+        let acc = 0;
+        const count = Math.max(1, end - start);
+        for (let j = start; j < end; j++) acc += float32Array[j];
+        samples[i] = acc / count;
+      }
+    } else {
+      samples = float32Array;
+    }
+
+    const buf = new ArrayBuffer(samples.length * 2);
+    const view = new DataView(buf);
+    let sumSq = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      sumSq += s * s;
+      view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    const rms = Math.sqrt(sumSq / Math.max(1, samples.length));
+    if (!liveMuted && liveState === "listening") {
+      const targetLvl = Math.max(0.14, Math.min(1.0, rms * 9.0));
+      liveAudioLevel = liveAudioLevel + (targetLvl - liveAudioLevel) * 0.45;
+    }
+    let binary = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function queueLivePcm24k(b64) {
+    let bytes;
+    try {
+      bytes = decodeBase64Bytes(b64);
+    } catch (e) {
+      return;
+    }
+    if (!bytes || bytes.length < 2) return;
+    webTurnPcmChunks.push(bytes);
+    let total = 0;
+    for (const c of webTurnPcmChunks) total += c.byteLength;
+    // Ultra-fast start: flush first chunk at ~0.55s (26,400 bytes), then smooth ~2.0s batches (96,000 bytes)
+    const threshold = webFirstChunkFlushed ? 48000 : 12000;
+    if (total >= threshold) {
+      webFirstChunkFlushed = true;
+      const batch = webTurnPcmChunks.slice();
+      webTurnPcmChunks = [];
+      enqueueWavBlob(pcm16ToWavBlob(batch, 24000));
+    }
+  }
+
+  async function speakTextViaGeminiTTS(text, apiKey, onDone) {
+    const cleanText = String(text || "").replace(/[*_`#]/g, "").trim();
+    if (!cleanText) { if (onDone) onDone(); return; }
+    const ttsModels = ["gemini-2.5-flash-preview-tts", "gemini-3.8-flash-tts"];
+    for (const m of ttsModels) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: cleanText }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoicePrefs.voice || "Aoede" } }
+              }
+            }
+          })
+        });
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const parts = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
+        if (Array.isArray(parts)) {
+          for (const p of parts) {
+            if (p.inlineData && p.inlineData.data) {
+              const pcmBytes = decodeBase64Bytes(p.inlineData.data);
+              enqueueWavBlob(pcm16ToWavBlob([pcmBytes], 24000), onDone);
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = /[\u0980-\u09FF]/.test(cleanText) ? "bn-IN" : "en-IN";
+        let doneCalled = false;
+        const finish = () => { if (!doneCalled) { doneCalled = true; if (onDone) onDone(); } };
+        utter.onend = finish;
+        utter.onerror = finish;
+        setLiveUIState("speaking", "Speaking...");
+        window.speechSynthesis.speak(utter);
+        setTimeout(finish, Math.min(12000, Math.max(3000, cleanText.length * 90)));
+        return;
+      } catch (e) {}
+    }
+    if (onDone) onDone();
+  }
+
+  let webLiveTimeoutId = null;
+
+  function stopWebLiveEngines() {
+    webFallbackActive = false;
+    if (webLiveTimeoutId) { clearTimeout(webLiveTimeoutId); webLiveTimeoutId = null; }
+    stopAllScheduledAudio();
+    try { if (webLiveWs) { webLiveWs.onclose = null; webLiveWs.onerror = null; webLiveWs.close(1000, "Ended"); } } catch (e) {}
+    webLiveWs = null;
+    try { if (webMicSource) webMicSource.disconnect(); } catch (e) {}
+    webMicSource = null;
+    try { if (webProcessor) webProcessor.disconnect(); } catch (e) {}
+    webProcessor = null;
+    try { if (webMicStream) webMicStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    webMicStream = null;
+    try { if (webAudioCtx) webAudioCtx.close(); } catch (e) {}
+    webAudioCtx = null;
+    try { if (webSpeechRec) webSpeechRec.abort(); } catch (e) {}
+    webSpeechRec = null;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function startWebSpeechFallback(chat, reasonHint) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      setLiveUIState("error", reasonHint || "Mic blocked — APK-te chalao");
+      return;
+    }
+    webFallbackActive = true;
+    const rec = new SR();
+    webSpeechRec = rec;
+    rec.lang = "bn-IN";
+    rec.interimResults = false;
+    rec.continuous = false;
+
+    let started = false;
+    let handlingReply = false;
+    const startGuard = setTimeout(() => {
+      if (!started && webFallbackActive) {
+        webFallbackActive = false;
+        setLiveUIState("error", reasonHint || "Mic blocked — APK-te chalao");
+      }
+    }, 3500);
+
+    function restartMic() {
+      handlingReply = false;
+      if (webFallbackActive && liveSessionActive) {
+        setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+        if (!liveMuted) {
+          setTimeout(() => {
+            if (webFallbackActive && !handlingReply && !liveMuted && liveSessionActive) {
+              try { rec.start(); } catch (e) {}
+            }
+          }, 120);
+        }
+      }
+    }
+
+    rec.onstart = () => {
+      started = true;
+      clearTimeout(startGuard);
+      setLiveConnBadge("warn", "Voice Fallback");
+      if (!handlingReply) setLiveUIState("listening", "Shunchi...");
+    };
+    rec.onresult = async (ev) => {
+      if (!webFallbackActive || handlingReply) return;
+      const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+      if (!spoken) return;
+      handlingReply = true;
+      try { rec.stop(); } catch (e) {}
+      window.onNativeVoiceTranscript(true, spoken);
+      setLiveUIState("thinking", "Bhabchi...");
+      try {
+        const res = await askGeminiOnline(spoken, chat);
+        window.onNativeVoiceTranscript(false, res.text);
+        const key = (hybridConfig.apiKey || "").trim();
+        await speakTextViaGeminiTTS(res.text, key, restartMic);
+      } catch (err) {
+        restartMic();
+      }
+    };
+    rec.onend = () => {
+      if (!handlingReply && webFallbackActive && !liveMuted && liveSessionActive) {
+        setTimeout(() => {
+          if (!handlingReply && webFallbackActive && !liveMuted && liveSessionActive) {
+            try { rec.start(); } catch (e) {}
+          }
+        }, 300);
+      }
+    };
+    rec.onerror = (ev) => {
+      clearTimeout(startGuard);
+      const errCode = ev && ev.error ? ev.error : "";
+      if (errCode === "not-allowed" || errCode === "service-not-allowed" || errCode === "audio-capture") {
+        webFallbackActive = false;
+        setLiveUIState("error", "Mic blocked — APK-te chalao");
+        return;
+      }
+      if (!handlingReply && webFallbackActive && liveSessionActive) {
+        setTimeout(() => { try { if (webFallbackActive && !handlingReply) rec.start(); } catch (e) {} }, 500);
+      }
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      clearTimeout(startGuard);
+      setLiveUIState("error", reasonHint || "Mic blocked — APK-te chalao");
+    }
+  }
+
+  async function startBrowserGeminiLive(apiKey) {
+    const unlockedCtx = webAudioCtx;
+    webAudioCtx = null;
+    stopWebLiveEngines();
+    webAudioCtx = unlockedCtx || unlockWebAudioSync();
+    setLiveUIState("connecting", "Connecting...");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      startWebSpeechFallback(getActiveChat(), "Mic blocked — APK-te chalao");
+      return;
+    }
+
+    try {
+      webMicStream = await Promise.race([
+        navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("mic_timeout")), 5000))
+      ]);
+    } catch (err) {
+      startWebSpeechFallback(getActiveChat(), "Mic permission lagbe — APK-te chalao");
+      return;
+    }
+
+    if (!liveSessionActive) {
+      stopWebLiveEngines();
+      return;
+    }
+
+    if (!webAudioCtx || webAudioCtx.state === "closed") {
+      unlockWebAudioSync();
+    }
+    if (webAudioCtx && webAudioCtx.state === "suspended") {
+      await webAudioCtx.resume().catch(() => {});
+    }
+
+    // Patient 1.8s pause VAD first so brief mid-sentence pauses NEVER cut off the user; safe fallback if schema differs
+    const attempts = [
+      { model: "models/gemini-live-1", vad: "none" },
+      { model: "models/gemini-4-live", vad: "none" },
+      { model: "models/gemini-2.5-flash-native-audio-preview-12-2025", vad: "none" }
+    ];
+    let idx = 0;
+
+    function openWs() {
+      if (!liveSessionActive) return;
+      const attempt = attempts[idx];
+      let setupDone = false;
+      let settled = false;
+
+      const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
+      let ws;
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch (e) {
+        stopWebLiveEngines();
+        startWebSpeechFallback(getActiveChat(), "Live WS blocked");
+        return;
+      }
+      webLiveWs = ws;
+
+      function tryNextOrFallback(failMsg) {
+        if (settled) return;
+        settled = true;
+        if (webLiveTimeoutId) { clearTimeout(webLiveTimeoutId); webLiveTimeoutId = null; }
+        try { ws.onclose = null; ws.onerror = null; ws.close(); } catch (e) {}
+        if (!liveSessionActive) return;
+        if (idx + 1 < attempts.length) {
+          idx++;
+          openWs();
+        } else {
+          stopWebLiveEngines();
+          startWebSpeechFallback(getActiveChat(), failMsg || "Live connect failed");
+        }
+      }
+
+      webLiveTimeoutId = setTimeout(() => {
+        if (!setupDone) tryNextOrFallback("Connection timeout");
+      }, 4500);
+
+      ws.onopen = () => {
+        if (settled) return;
+        try {
+          const setupObj = {
+            model: attempt.model,
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoicePrefs.voice || "Aoede" } }
+              }
+            },
+            systemInstruction: { parts: [{ text: buildMemorySystemPrompt(true) }] },
+            inputAudioTranscription: {},
+            outputAudioTranscription: {}
+          };
+          if (attempt.vad === "full") {
+            setupObj.realtimeInputConfig = {
+              activityHandling: "START_OF_ACTIVITY_INTERRUPTS",
+              automaticActivityDetection: {
+                disabled: false,
+                endOfSpeechSensitivity: "END_SENSITIVITY_LOW",
+                prefixPaddingMs: 300,
+                silenceDurationMs: 1800
+              }
+            };
+          } else if (attempt.vad === "silence_only") {
+            setupObj.realtimeInputConfig = {
+              automaticActivityDetection: {
+                disabled: false,
+                silenceDurationMs: 1800
+              }
+            };
+          }
+          ws.send(JSON.stringify({ setup: setupObj }));
+        } catch (e) {
+          tryNextOrFallback("Setup send failed");
+        }
+      };
+
+      ws.onmessage = async (event) => {
+        try {
+          const rawText = typeof event.data === "string" ? event.data : await event.data.text();
+          const data = JSON.parse(rawText);
+          if (data.setupComplete) {
+            setupDone = true;
+            if (webLiveTimeoutId) { clearTimeout(webLiveTimeoutId); webLiveTimeoutId = null; }
+            if (webAudioCtx && webAudioCtx.state === "suspended") {
+              await webAudioCtx.resume().catch(() => {});
+            }
+            setLiveConnBadge("ok", "Live Connected");
+            setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+            webMicSource = webAudioCtx.createMediaStreamSource(webMicStream);
+            webProcessor = webAudioCtx.createScriptProcessor(2048, 1, 1);
+            const inRate = webAudioCtx.sampleRate || 48000;
+            const bargeRing = [];
+            let bargeLoudStreak = 0;
+            let sentFrames = 0;
+            let nonZeroSeen = false;
+            webProcessor.onaudioprocess = (e) => {
+              if (!webLiveWs || webLiveWs.readyState !== 1) return;
+              if (liveMuted) {
+                bargeLoudStreak = 0;
+                bargeRing.length = 0;
+                return;
+              }
+              const rawChan = e.inputBuffer.getChannelData(0);
+              let sumSq = 0;
+              for (let i = 0; i < rawChan.length; i++) sumSq += rawChan[i] * rawChan[i];
+              const frameRms = Math.sqrt(sumSq / Math.max(1, rawChan.length));
+              if (frameRms > 0.002) nonZeroSeen = true;
+              const b64 = floatTo16BitPCMBase64(rawChan, inRate);
+
+              const sonuSpeakingNow = webAudioElPlaying || Date.now() < webPlaybackEndWallMs + 120;
+              if (sonuSpeakingNow) {
+                bargeRing.push(b64);
+                if (bargeRing.length > 4) bargeRing.shift();
+                if (frameRms > 0.085) {
+                  bargeLoudStreak++;
+                  if (bargeLoudStreak >= 2) {
+                    bargeLoudStreak = 0;
+                    stopAllScheduledAudio();
+                    setLiveUIState("listening", "Shunchi...");
+                    while (bargeRing.length > 0) {
+                      const chunk = bargeRing.shift();
+                      webLiveWs.send(JSON.stringify({
+                        realtimeInput: { audio: { data: chunk, mimeType: "audio/pcm;rate=16000" } }
+                      }));
+                    }
+                  }
+                } else {
+                  bargeLoudStreak = Math.max(0, bargeLoudStreak - 1);
+                }
+                return;
+              }
+
+              bargeLoudStreak = 0;
+              bargeRing.length = 0;
+              try {
+                webLiveWs.send(JSON.stringify({
+                  realtimeInput: { audio: { data: b64, mimeType: "audio/pcm;rate=16000" } }
+                }));
+                sentFrames++;
+                if (sentFrames === 4) {
+                  setLiveConnBadge(nonZeroSeen ? "ok" : "warn", nonZeroSeen ? "Live • Mic OK" : "Live • Mic Silent");
+                }
+              } catch (sendErr) {
+                setLiveConnBadge("err", "Send Err");
+              }
+            };
+            webMicSource.connect(webProcessor);
+            webProcessor.connect(webAudioCtx.destination);
+            return;
+          }
+          const sc = data.serverContent;
+          if (!sc) return;
+          if (sc.interrupted) {
+            stopAllScheduledAudio();
+            setLiveUIState("listening", "Shunchi...");
+          }
+          if (sc.inputTranscription && sc.inputTranscription.text) {
+            window.onNativeVoiceTranscript(true, sc.inputTranscription.text);
+          }
+          if (sc.outputTranscription && sc.outputTranscription.text) {
+            window.onNativeVoiceTranscript(false, sc.outputTranscription.text);
+          }
+          if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+            for (const part of sc.modelTurn.parts) {
+              if (part.inlineData && part.inlineData.data) {
+                setLiveUIState("speaking", "Speaking...");
+                queueLivePcm24k(part.inlineData.data);
+              }
+            }
+          }
+          if (sc.turnComplete) {
+            webFirstChunkFlushed = false;
+            if (webTurnPcmChunks.length > 0) {
+              const remaining = webTurnPcmChunks.slice();
+              webTurnPcmChunks = [];
+              enqueueWavBlob(pcm16ToWavBlob(remaining, 24000));
+            } else if (!webAudioElPlaying && webWavQueue.length === 0) {
+              setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+            }
+          }
+        } catch (e) {}
+      };
+
+      ws.onerror = () => {
+        if (!setupDone) tryNextOrFallback("Live WS error");
+      };
+
+      ws.onclose = (ev) => {
+        if (ev.code !== 1000 && liveSessionActive) {
+          if (!setupDone) {
+            tryNextOrFallback(ev.reason || "Live disconnected");
+          } else {
+            setLiveUIState("error", "Disconnected — abar Live tap koro");
+          }
+        }
+      };
+    }
+
+    openWs();
+  }
+
+  function updateLiveMiniBarUI() {
+    const bar = document.getElementById("liveMiniBar");
+    const modal = document.getElementById("liveVoiceModal");
+    if (!bar) return;
+    const isOpen = modal && modal.classList.contains("open");
+    if (liveSessionActive && !isOpen) bar.classList.add("active");
+    else bar.classList.remove("active");
+  }
+
+  function syncMuteButtonsUI() {
+    for (const id of ["btnMuteLive", "btnMiniMute"]) {
+      const b = document.getElementById(id);
+      if (!b) continue;
+      b.textContent = liveMuted ? "Mic Off" : "Mute";
+      b.style.borderColor = liveMuted ? "rgba(255, 92, 138, 0.7)" : "";
+      b.style.color = liveMuted ? "#ff8fb1" : "";
+    }
+  }
+
+  function toggleLiveMute() {
+    liveMuted = !liveMuted;
+    syncMuteButtonsUI();
+    if (liveState !== "speaking" && liveState !== "thinking") {
+      setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+    }
+    if (window.SonuVoiceBridge && window.SonuVoiceBridge.setMuted) {
+      window.SonuVoiceBridge.setMuted(liveMuted);
+    }
+  }
+
+  function sendTextToActiveLiveVoice(text) {
+    const clean = String(text || "").trim();
+    if (!clean || !liveSessionActive) return;
+    setLiveUIState("thinking", "Bhabchi...");
+    if (window.SonuVoiceBridge && window.SonuVoiceBridge.sendLiveText) {
+      window.SonuVoiceBridge.sendLiveText(clean);
+      return;
+    }
+    if (webLiveWs && webLiveWs.readyState === 1) {
+      stopAllScheduledAudio();
+      try {
+        webLiveWs.send(JSON.stringify({
+          clientContent: {
+            turns: [{ role: "user", parts: [{ text: clean }] }],
+            turnComplete: true
+          }
+        }));
+        return;
+      } catch (e) {}
+    }
+    const chat = getActiveChat();
+    const key = (hybridConfig.apiKey || "").trim();
+    askGeminiOnline(clean, chat).then(res => {
+      window.onNativeVoiceTranscript(false, res.text);
+      speakTextViaGeminiTTS(res.text, key, () => {
+        if (liveSessionActive) setLiveUIState(liveMuted ? "muted" : "listening", liveMuted ? "Mic Muted" : "Shunchi...");
+      });
+    }).catch(() => {});
+  }
+
+  function minimizeLiveModal() {
+    document.getElementById("liveVoiceModal").classList.remove("open");
+    if (waveRafId) { cancelAnimationFrame(waveRafId); waveRafId = null; }
+    updateLiveMiniBarUI();
+  }
+
+  function endLiveSession() {
+    liveSessionActive = false;
+    if (window.SonuVoiceBridge && window.SonuVoiceBridge.stopLiveCall) {
+      try { window.SonuVoiceBridge.stopLiveCall(); } catch (e) {}
+    }
+    stopWebLiveEngines();
+    setLiveUIState("idle", "");
+    setLiveConnBadge("ok", "Ready");
+    document.getElementById("liveVoiceModal").classList.remove("open");
+    if (waveRafId) { cancelAnimationFrame(waveRafId); waveRafId = null; }
+    updateLiveMiniBarUI();
+  }
+
+  function openLiveModalView() {
+    document.getElementById("liveVoiceModal").classList.add("open");
+    updateLiveMiniBarUI();
+    startWaveVisualizer();
+  }
+
+  function startEngineNow() {
+    const key = (hybridConfig.apiKey || "").trim();
+    if (window.SonuVoiceBridge && window.SonuVoiceBridge.startLiveCallWithVoice) {
+      window.SonuVoiceBridge.startLiveCallWithVoice(key, buildMemorySystemPrompt(true), liveVoicePrefs.voice || "Aoede");
+    } else if (window.SonuVoiceBridge && window.SonuVoiceBridge.startLiveCall) {
+      window.SonuVoiceBridge.startLiveCall(key, buildMemorySystemPrompt(true));
+    } else {
+      startBrowserGeminiLive(key);
+    }
+  }
+
+  // Bind Lang & Voice selectors
+  (function initVoiceSelectors() {
+    const ls = document.getElementById("liveLangSelect");
+    const vs = document.getElementById("liveVoiceSelect");
+    if (ls) {
+      ls.value = liveVoicePrefs.lang || "auto";
+      ls.addEventListener("change", () => {
+        liveVoicePrefs.lang = ls.value;
+        saveLiveVoicePrefs();
+        if (liveSessionActive) startEngineNow();
+      });
+    }
+    if (vs) {
+      vs.value = liveVoicePrefs.voice || "Aoede";
+      vs.addEventListener("change", () => {
+        liveVoicePrefs.voice = vs.value;
+        saveLiveVoicePrefs();
+        if (liveSessionActive) startEngineNow();
+      });
+    }
+  })();
+
+  document.getElementById("btnLiveVoice").addEventListener("click", () => {
+    if (liveSessionActive) {
+      openLiveModalView();
+      return;
+    }
+    const key = (hybridConfig.apiKey || "").trim();
+    if (!key) {
+      showToast("Age Settings & DB-te Gemini API Key save koro!");
+      openSettingsPanel();
+      return;
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      showToast("Live Voice sudhu online-e chole!");
+      return;
+    }
+    if (!(window.SonuVoiceBridge && window.SonuVoiceBridge.startLiveCall)) {
+      unlockWebAudioSync();
+    }
+    createLiveChat();
+    liveSessionActive = true;
+    liveMuted = false;
+    syncMuteButtonsUI();
+    openLiveModalView();
+    setLiveConnBadge("warn", "Connecting...");
+    setLiveUIState("connecting", "Connecting...");
+    startEngineNow();
+  });
+
+  const btnForceSend = document.getElementById("btnForceSendLive");
+  if (btnForceSend) {
+    btnForceSend.addEventListener("click", () => {
+      if (!liveSessionActive) return;
+      if (webLiveWs && webLiveWs.readyState === 1) {
+        setLiveUIState("thinking", "Bhabchi...");
+        try {
+          webLiveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+        } catch (e) {}
+      } else if (webSpeechRec) {
+        try { webSpeechRec.stop(); } catch (e) {}
+      }
+    });
+  }
+  document.getElementById("btnMuteLive").addEventListener("click", toggleLiveMute);
+  document.getElementById("btnMiniMute").addEventListener("click", (e) => { e.stopPropagation(); toggleLiveMute(); });
+  document.getElementById("btnMiniEnd").addEventListener("click", (e) => { e.stopPropagation(); endLiveSession(); });
+  document.getElementById("liveMiniOpen").addEventListener("click", () => { if (liveSessionActive) openLiveModalView(); });
+  document.getElementById("btnEndLive").addEventListener("click", endLiveSession);
+  document.getElementById("btnCloseLiveVoice").addEventListener("click", minimizeLiveModal);
+
+  window.onNativeVoiceStatus = function (state, label) {
+    const mapped = state === "listening" ? "Shunchi..." : state === "thinking" ? "Bhabchi..." : state === "speaking" ? "Speaking..." : (label || state);
+    setLiveUIState(state, mapped);
+    if (state === "error") showToast(label || "Live Voice Error");
+  };
+
+  window.onNativeVoiceLevel = function (lvl) {
+    liveAudioLevel = Math.max(0.1, Math.min(1.0, Number(lvl) || 0.2));
+  };
+
+  window.onNativeVoiceTranscript = function (isUser, text) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    if (isUser && liveState !== "speaking") setLiveUIState("thinking", "Bhabchi...");
+    const chat = getActiveChat();
+    if (!chat) return;
+    const role = isUser ? "user" : "ai";
+    const last = chat.messages[chat.messages.length - 1];
+    if (last && last.role === role && last.meta === "Gemini Live Voice" && Date.now() - last.ts < 8000) {
+      last.text += " " + clean;
+      last.ts = Date.now();
+    } else {
+      chat.messages.push({ role, text: clean, ts: Date.now(), meta: "Gemini Live Voice" });
+    }
+    if (isUser) extractMemoriesFromText(clean);
+    chat.updatedAt = Date.now();
+    saveChats();
+    renderAll();
+  };
+
+  loadStorage();
+  renderAll();
+})();
+</script>
+</body>
+</html>
